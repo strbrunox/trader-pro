@@ -109,7 +109,7 @@ const KEY = 'traderpro-conn';
 let conn = null, D = null, atual = null;
 
 const h = new URLSearchParams(location.hash.slice(1));
-if (h.get('u') && h.get('k') && h.get('c')) { conn = { u: h.get('u'), k: h.get('k'), c: h.get('c') }; try { localStorage.setItem(KEY, JSON.stringify(conn)); } catch (e) {} history.replaceState(null, '', location.pathname); }
+if (h.get('u') && h.get('k') && h.get('c')) { conn = { u: h.get('u'), k: h.get('k'), c: h.get('c') }; try { localStorage.setItem(KEY, JSON.stringify(conn)); } catch (e) {} }
 if (!conn) { try { conn = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
 
 async function rpc(fn, body) {
