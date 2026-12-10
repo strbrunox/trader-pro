@@ -58,7 +58,7 @@ nav button svg{width:22px;height:22px}nav button.a{color:var(--w);background:rgb
 <div class="setup" id="setup" hidden>
  <h1 style="font-size:24px;margin:0 0 8px">Conectar ao robô</h1>
  <p class="cap" style="font-size:14px">Abra o link copiado no painel do robô (botão <b>Copiar link do app</b>). Ou cole os dados abaixo.</p>
- <label>Project URL<input id="iu" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+ <label>Cole aqui o link inteiro do app (ou só a Project URL)<input id="iu" placeholder="https://strbrunox.github.io/trader-pro/#u=..." autocomplete="off"></label>
  <label>Chave anon<input id="ik" autocomplete="off"></label>
  <label>Código do robô<input id="ic" autocomplete="off"></label>
  <button class="big" id="salvarSetup">Conectar</button>
@@ -170,7 +170,7 @@ $('btnOn').onclick = () => {
 ['xResp', 'xPos', 'xPerda'].forEach(id => $(id).oninput = () => $(id).dataset.sujo = 1);
 $('btnCfg').onclick = () => { cmd({ acao: 'cfg', respMax: +$('xResp').value, abertasMax: +$('xPos').value, perdaDiaMax: +$('xPerda').value }, 'Ajustes enviados.'); ['xResp', 'xPos', 'xPerda'].forEach(id => delete $(id).dataset.sujo); };
 $('sair').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
-$('salvarSetup').onclick = () => { conn = { u: $('iu').value.trim(), k: $('ik').value.trim(), c: $('ic').value.trim() }; try { localStorage.setItem(KEY, JSON.stringify(conn)); } catch (e) {} iniciar(); };
+$('salvarSetup').onclick = () => { const v = $('iu').value.trim(); const i = v.indexOf('#'); const q = i >= 0 ? new URLSearchParams(v.slice(i + 1)) : null; conn = q && q.get('u') ? { u: q.get('u'), k: q.get('k'), c: q.get('c') } : { u: v, k: $('ik').value.trim(), c: $('ic').value.trim() }; try { localStorage.setItem(KEY, JSON.stringify(conn)); } catch (e) {} iniciar(); };
 
 function iniciar() {
   if (!conn || !conn.u || !conn.k || !conn.c) { $('setup').hidden = false; $('sub').textContent = 'não conectado'; return; }
