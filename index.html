@@ -47,6 +47,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #7aa7ff;outline-offse
 nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(7,19,13,.94);backdrop-filter:blur(10px);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav button{height:52px;border:0;background:none;color:var(--mut);font:700 12px Inter;border-radius:12px;display:grid;place-items:center;gap:2px}
 nav button svg{width:22px;height:22px}nav button.a{color:var(--w);background:rgba(78,224,143,.08)}
+.toast{position:fixed;left:12px;right:12px;top:14px;z-index:99;border-radius:18px;padding:16px 18px;font:800 20px Inter,sans-serif;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);transition:opacity .4s}.toast.g{background:linear-gradient(135deg,#4ee08f,#1fa463);color:#04140c}.toast.r{background:linear-gradient(135deg,#ff6b6b,#c0392b);color:#fff}.toast small{display:block;font:600 13px Inter;margin-top:4px;opacity:.85}
 .alerta{background:rgba(255,179,107,.1);border:1px solid rgba(255,179,107,.35);color:#ffcf9e;border-radius:14px;padding:10px 12px;font-size:13.5px;margin-top:10px}
 .lg div{font-size:12.5px;color:#b9cbc1;padding:5px 0;border-bottom:1px dashed var(--ln)}
 .setup{padding:30px 18px;max-width:460px;margin:auto}.setup input{width:100%;height:48px;border-radius:12px;border:1px solid var(--ln);background:#06100b;color:var(--ink);font:16px Inter;padding:0 12px;margin:6px 0 12px}
@@ -83,6 +84,8 @@ nav button svg{width:22px;height:22px}nav button.a{color:var(--w);background:rgb
   <h2><span>Liquidadas na conta · 24h</span><span id="nLiq"></span></h2><div class="list" id="liq"></div>
  </section>
  <section data-v="ctl" hidden>
+  <h2><span>Avisos</span></h2>
+  <div class="card"><button class="sec" id="btnSom" style="margin-top:0">🔔 Ativar som e notificação de green/red</button><div class="cap" id="somMsg" style="margin-top:8px">Funciona com o app aberto. Pra receber com o celular bloqueado, use o app ntfy (te passo o código).</div></div>
   <h2><span>Controle</span></h2>
   <div class="card"><button class="big" id="btnOn">—</button><div class="cap" id="ctlMsg" style="margin-top:8px">O comando chega no robô em até 10 segundos.</div></div>
   <h2><span>Estratégias</span></h2>
@@ -132,6 +135,7 @@ $('nav').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dat
 function render() {
   if (!D) return;
   const d = D.dados, idade = (new Date(D.agora) - new Date(D.atualizado)) / 1000;
+  checarFechadas(d);
   const real = d.modo === 'real';
   $('badge').textContent = real ? 'REAL' : 'SIMULAÇÃO'; $('badge').className = 'badge' + (real ? ' real' : '');
   $('sub').textContent = 'atualizado há ' + (idade < 60 ? Math.round(idade) + 's' : Math.round(idade / 60) + ' min');
@@ -168,7 +172,8 @@ function render() {
     $('estrCtl').innerHTML = linha('Lay ao empate', 'ltd', cf.ltdOn ? 'real' : 'off', false) + linha('Favorito pressionando', 'fav', st(cf.favOn, cf.favReal), true) + linha('Empate no relógio', 'rel', st(cf.relOn, cf.relReal), true)
       + '<div class="cap" style="margin-top:8px">"Real" só aposta de verdade com o robô no modo REAL.</div>';
   }
-  const lq = (c && c.liq) || [];
+  const plq = o => o.pl != null ? +o.pl : !/won|lost/i.test(o.res || '') ? null : /won/i.test(o.res) ? (o.lado === 'lay' ? +o.stake : o.stake * (o.odd - 1)) : (o.lado === 'lay' ? -o.stake * (o.odd - 1) : -o.stake);
+  const lq = ((c && c.liq) || []).map(o => ({ ...o, pl: plq(o) }));
   $('nLiq').textContent = lq.length ? fmt(Math.round(lq.reduce((a, o) => a + (+o.pl || 0), 0) * 100) / 100) : '';
   $('liq').innerHTML = !c || !c.liq ? '<div class="empty">Atualize o robô pra v0.12.1 pra ver aqui.</div>' : lq.map(o => `<div class="row"><div class="mn" style="font-size:10px">${o.lado === 'lay' ? 'CONTRA' : 'A FAVOR'}</div><div><b>${esc(o.jogo)}</b><small>${esc(o.sel)} @ ${esc(o.odd)} · $${(+o.stake || 0).toFixed(2)}${o.res ? ' · ' + esc(o.res) : ''}</small></div><div class="od"><b class="num ${o.pl == null ? '' : o.pl >= 0 ? 'w' : 'l'}">${o.pl == null ? '—' : fmt(+o.pl)}</b></div></div>`).join('') || '<div class="empty">Nada liquidado nas últimas 24h.</div>';
   $('btnOn').textContent = d.ligado ? 'PARAR ROBÔ' : 'LIGAR ROBÔ'; $('btnOn').className = 'big' + (d.ligado ? ' stop' : '');
@@ -183,7 +188,32 @@ async function cmd(c, msg) {
   try { await rpc('rt_cmd', { p_chave: conn.c, p_cmd: c }); $('ctlMsg').textContent = msg; }
   catch (e) { $('ctlMsg').textContent = 'Não consegui enviar: ' + e.message.slice(0, 80); }
 }
-let confirma = 0, sairT = 0;
+let confirma = 0, sairT = 0, vistos = null, somOk = false, actx = null;
+function bip(ok) {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const t0 = actx.currentTime;
+    (ok ? [660, 880, 1320] : [440, 330, 220]).forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(.0001, t0 + i * .16); g.gain.exponentialRampToValueAtTime(.4, t0 + i * .16 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + i * .16 + .15); o.connect(g).connect(actx.destination); o.start(t0 + i * .16); o.stop(t0 + i * .16 + .16); });
+  } catch (e) {}
+}
+function toast(ok, titulo, sub) {
+  const el = document.createElement('div'); el.className = 'toast ' + (ok ? 'g' : 'r'); el.innerHTML = esc(titulo) + '<small>' + esc(sub) + '</small>';
+  document.body.appendChild(el); setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 500); }, 6000);
+}
+function checarFechadas(d) {
+  const fech = (d.trades || []).filter(t => t.status === 'fechada'), key = t => t.dia + '|' + t.jogo + '|' + t.preco + '|' + t.saida;
+  if (!vistos) { vistos = new Set(fech.map(key)); return; }
+  for (const t of fech) {
+    if (vistos.has(key(t))) continue; vistos.add(key(t));
+    const ok = (t.pl || 0) >= 0, titulo = (ok ? '✅ GREEN ' : '🔻 RED ') + fmt(t.pl || 0), sub = t.jogo + ' · ' + t.estr + (t.modo === 'real' ? '' : ' (simulação)');
+    toast(ok, titulo, sub);
+    if (somOk) { bip(ok); try { navigator.vibrate && navigator.vibrate(ok ? [120, 60, 120] : [400]); } catch (e) {} }
+    try { if (window.Notification && Notification.permission === 'granted') new Notification(titulo, { body: sub, tag: key(t) }); } catch (e) {}
+  }
+}
+$('btnSom').onclick = async () => {
+  somOk = true; bip(true);
+  try { if (window.Notification && Notification.permission === 'default') await Notification.requestPermission(); } catch (e) {}
+  $('somMsg').textContent = 'Som ligado' + (window.Notification && Notification.permission === 'granted' ? ' e notificação ligada.' : '. Notificação do navegador não liberada neste celular.') + ' Deixe o app aberto.';
+};
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-sair],[data-e]'); if (!b || !D) return;
   if (b.dataset.sair) {
