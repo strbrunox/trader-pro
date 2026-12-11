@@ -71,7 +71,8 @@ nav button svg{width:22px;height:22px}nav button.a{color:var(--w);background:rgb
    <div class="chips"><div class="chip"><span>Entradas</span><b class="num" id="cE">—</b></div><div class="chip"><span>Acerto</span><b class="num" id="cA">—</b></div><div class="chip"><span>Saldo</span><b class="num" id="cS">—</b></div></div>
   </div>
   <div id="offline"></div>
-  <h2><span>Posições abertas</span><span id="nPos"></span></h2><div id="pos"></div>
+  <h2><span>Na conta (Betional)</span><span id="nConta"></span></h2><div id="conta"></div>
+  <h2><span>Posições do robô</span><span id="nPos"></span></h2><div id="pos"></div>
   <h2><span>Atividade</span></h2><div class="card lg" id="log"></div>
  </section>
  <section data-v="radar" hidden><h2><span>Radar ao vivo</span><span id="nOk"></span></h2><div class="list" id="radar"></div></section>
@@ -140,6 +141,14 @@ function render() {
   $('pos').innerHTML = d.abertas.length ? d.abertas.map(p => `<div class="card"><div class="r1"><span>${esc(p.jogo)}</span><span class="num ${p.est == null ? '' : p.est >= 0 ? 'w' : 'l'}">${p.est == null ? (p.placar || '') : fmt(p.est)}</span></div>
     <div class="r2">${esc(p.estr)} · @ ${esc(p.preco)} · $${esc(p.stake)} · resp. $${esc(p.resp)}${p.placar ? ' · ' + esc(p.placar) : ''}</div>
     <div class="bar"><i style="width:${Math.min(100, (p.min || 0) / 90 * 100)}%"></i></div><div class="r2">${p.min ?? '?'}'</div></div>`).join('') : '<div class="card empty">Nenhuma posição aberta agora.</div>';
+  const c = d.conta, g = {};
+  for (const o of (c && c.pos) || []) { const k = o.jogo + '|' + o.sel + '|' + o.lado; const x = g[k] || (g[k] = { ...o, stake: 0, pnl: 0, sp: 0 }); x.stake += +o.stake || 0; x.sp += (+o.stake || 0) * (+o.odd || 0); x.pnl += +o.pnl || 0; }
+  const gl = Object.values(g).map(x => ({ ...x, odd: x.stake ? x.sp / x.stake : x.odd }));
+  $('nConta').textContent = c ? 'em risco $' + (+c.emRisco || 0).toFixed(2).replace('.', ',') : '';
+  $('conta').innerHTML = !c ? '<div class="card empty">Atualize o robô pra v0.12 pra ver a conta aqui.</div>' : gl.length ? gl.map(x => { const lay = x.lado === 'lay', resp = lay ? x.stake * (x.odd - 1) : x.stake;
+    return `<div class="card"><div class="r1"><span>${esc(x.jogo)}</span><span class="num ${x.pnl >= 0 ? 'w' : 'l'}">${fmt(Math.round(x.pnl * 100) / 100)}</span></div>
+    <div class="r2">${lay ? 'Contra' : 'A favor'} ${esc(x.sel)} @ ${x.odd.toFixed(2)} · $${x.stake.toFixed(2)} · resp. $${resp.toFixed(2)}${x.atual ? ' · agora ' + esc(x.atual) : ''}${x.falta ? ' · falta casar $' + esc(x.falta) : ''}</div></div>`; }).join('')
+    + `<div class="r2" style="text-align:right;margin:-2px 4px 8px">Lucro/prejuízo aberto: <b class="num ${c.pnl >= 0 ? 'w' : 'l'}">${fmt(c.pnl)}</b></div>` : '<div class="card empty">Nenhuma aposta aberta na conta.</div>';
   $('log').innerHTML = (d.log || []).slice(0, 8).map(l => `<div>${esc(l)}</div>`).join('') || '<div>Sem atividade.</div>';
   $('nOk').textContent = d.radar.filter(r => r.ok).length + ' pronto(s)';
   $('radar').innerHTML = d.radar.map(r => `<div class="row ${r.ok ? 'ok' : ''}"><div class="mn num">${r.min == null ? '—' : r.min + "'"}</div><div><b>${esc(r.jogo)}</b><small>${esc(r.placar || 'sem placar')}</small></div><div class="od"><b class="num">X ${r.x == null ? '—' : r.x.toFixed(2)}</b><small>${esc(r.motivo)}</small></div></div>`).join('') || '<div class="empty">Nenhum jogo no radar.</div>';
