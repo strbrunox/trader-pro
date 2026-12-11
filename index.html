@@ -41,6 +41,7 @@ h2{font-size:13px;color:var(--mut);font-weight:800;margin:20px 4px 8px;display:f
 .big.stop{background:linear-gradient(135deg,#ff7a7a,#e0414b);color:#fff}
 .f{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}.f:last-of-type{border:0}
 .f input{width:110px;height:44px;border-radius:12px;border:1px solid var(--ln);background:#06100b;color:var(--ink);font:600 16px Inter;padding:0 12px;text-align:right}
+.seg{display:flex;gap:6px}.seg button{flex:1;height:38px;border-radius:12px;border:1px solid var(--ln);background:rgba(255,255,255,.04);color:var(--ink);font:700 13px Inter}.seg button.on{background:#4ee08f;color:#04140c;border-color:#4ee08f}.seg button.on.r{background:var(--real);border-color:var(--real);color:#fff}.ex{height:36px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:rgba(255,90,90,.12);color:var(--ink);font:700 13px Inter;margin-top:8px}
 .sec{height:46px;width:100%;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--ink);font:700 15px Inter;margin-top:10px}
 button:focus-visible,input:focus-visible{outline:2px solid #7aa7ff;outline-offset:2px}
 nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(7,19,13,.94);backdrop-filter:blur(10px);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
@@ -79,10 +80,13 @@ nav button svg{width:22px;height:22px}nav button.a{color:var(--w);background:rgb
  <section data-v="res" hidden>
   <h2><span>Por estratégia · hoje</span></h2><div class="list" id="estr"></div>
   <h2><span>Últimas operações</span></h2><div class="list" id="hist"></div>
+  <h2><span>Liquidadas na conta · 24h</span><span id="nLiq"></span></h2><div class="list" id="liq"></div>
  </section>
  <section data-v="ctl" hidden>
   <h2><span>Controle</span></h2>
   <div class="card"><button class="big" id="btnOn">—</button><div class="cap" id="ctlMsg" style="margin-top:8px">O comando chega no robô em até 10 segundos.</div></div>
+  <h2><span>Estratégias</span></h2>
+  <div class="card" id="estrCtl"><div class="cap">Atualize o robô pra v0.12.1 pra controlar as estratégias daqui.</div></div>
   <h2><span>Limites</span></h2>
   <div class="card">
    <div class="f"><span>Responsabilidade por entrada ($)</span><input id="xResp" type="number" inputmode="decimal"></div>
@@ -107,7 +111,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = x => x == null || isNaN(x) ? '—' : (x >= 0 ? '+' : '−') + '$' + Math.abs(x).toFixed(2).replace('.', ',');
 const KEY = 'traderpro-conn';
-let conn = null, D = null, atual = null;
+let conn = null, D = null, atual = null, sairOk = null, pedidos = {};
 
 const h = new URLSearchParams(location.hash.slice(1));
 if (h.get('u') && h.get('k') && h.get('c')) { conn = { u: h.get('u'), k: h.get('k'), c: h.get('c') }; try { localStorage.setItem(KEY, JSON.stringify(conn)); } catch (e) {} }
@@ -140,7 +144,7 @@ function render() {
   $('nPos').textContent = d.abertas.length + '/' + d.cfg.abertasMax;
   $('pos').innerHTML = d.abertas.length ? d.abertas.map(p => `<div class="card"><div class="r1"><span>${esc(p.jogo)}</span><span class="num ${p.est == null ? '' : p.est >= 0 ? 'w' : 'l'}">${p.est == null ? (p.placar || '') : fmt(p.est)}</span></div>
     <div class="r2">${esc(p.estr)} · @ ${esc(p.preco)} · $${esc(p.stake)} · resp. $${esc(p.resp)}${p.placar ? ' · ' + esc(p.placar) : ''}</div>
-    <div class="bar"><i style="width:${Math.min(100, (p.min || 0) / 90 * 100)}%"></i></div><div class="r2">${p.min ?? '?'}'</div></div>`).join('') : '<div class="card empty">Nenhuma posição aberta agora.</div>';
+    <div class="bar"><i style="width:${Math.min(100, (p.min || 0) / 90 * 100)}%"></i></div><div class="r2">${p.min ?? '?'}'</div>${p.id == null ? '' : p.forcar || Date.now() - (pedidos[p.id] || 0) < 60000 ? '<div class="r2"><b>Saída pedida, o robô está saindo…</b></div>' : `<button class="ex" data-sair="${esc(p.id)}">${sairOk === String(p.id) ? 'Toque de novo pra SAIR' : 'Sair agora'}</button>`}</div>`).join('') : '<div class="card empty">Nenhuma posição aberta agora.</div>';
   const c = d.conta, g = {};
   for (const o of (c && c.pos) || []) { const k = o.jogo + '|' + o.sel + '|' + o.lado; const x = g[k] || (g[k] = { ...o, stake: 0, pnl: 0, sp: 0 }); x.stake += +o.stake || 0; x.sp += (+o.stake || 0) * (+o.odd || 0); x.pnl += +o.pnl || 0; }
   const gl = Object.values(g).map(x => ({ ...x, odd: x.stake ? x.sp / x.stake : x.odd }));
@@ -157,6 +161,16 @@ function render() {
   $('estr').innerHTML = ests.map(n => { const f = th.filter(t => t.estr === n && t.status === 'fechada'), p = f.reduce((a, t) => a + (t.pl || 0), 0), ab = th.filter(t => t.estr === n && t.status === 'aberta').length;
     return `<div class="row"><div class="mn num">${f.length}</div><div><b>${esc(n)}</b><small>${f.length ? Math.round(f.filter(t => t.pl > 0).length / f.length * 100) + '% acerto' : 'sem resultado'} · ${ab} aberta(s)</small></div><div class="od"><b class="num ${p >= 0 ? 'w' : 'l'}">${fmt(p)}</b></div></div>`; }).join('');
   $('hist').innerHTML = d.trades.slice().reverse().slice(0, 30).map(t => `<div class="row"><div class="mn" style="font-size:10px;color:${t.modo === 'real' ? 'var(--real)' : '#9dbcff'}">${t.modo === 'real' ? 'REAL' : 'SIM'}</div><div><b>${esc(t.jogo)}</b><small>${esc(t.dia)} · ${esc(t.estr)}${t.motivo ? ' · ' + esc(t.motivo) : ''}</small></div><div class="od"><b class="num ${t.status === 'aberta' ? '' : t.pl >= 0 ? 'w' : 'l'}">${t.status === 'aberta' ? 'aberta' : fmt(t.pl)}</b></div></div>`).join('') || '<div class="empty">Sem operações ainda.</div>';
+  const cf = d.cfg || {};
+  if ('ltdOn' in cf) {
+    const st = (on, real) => !on ? 'off' : real ? 'real' : 'sim';
+    const linha = (nome, k, val, temSim) => `<div class="f" style="display:block"><span>${nome}</span><div class="seg" style="margin-top:6px">${(temSim ? ['off', 'sim', 'real'] : ['off', 'real']).map(o => `<button data-e="${k}" data-o="${o}" class="${o === val ? (o === 'real' ? 'on r' : 'on') : ''}">${o === 'off' ? 'Desligada' : o === 'sim' ? 'Simulação' : 'Real'}</button>`).join('')}</div></div>`;
+    $('estrCtl').innerHTML = linha('Lay ao empate', 'ltd', cf.ltdOn ? 'real' : 'off', false) + linha('Favorito pressionando', 'fav', st(cf.favOn, cf.favReal), true) + linha('Empate no relógio', 'rel', st(cf.relOn, cf.relReal), true)
+      + '<div class="cap" style="margin-top:8px">"Real" só aposta de verdade com o robô no modo REAL.</div>';
+  }
+  const lq = (c && c.liq) || [];
+  $('nLiq').textContent = lq.length ? fmt(Math.round(lq.reduce((a, o) => a + (+o.pl || 0), 0) * 100) / 100) : '';
+  $('liq').innerHTML = !c || !c.liq ? '<div class="empty">Atualize o robô pra v0.12.1 pra ver aqui.</div>' : lq.map(o => `<div class="row"><div class="mn" style="font-size:10px">${o.lado === 'lay' ? 'CONTRA' : 'A FAVOR'}</div><div><b>${esc(o.jogo)}</b><small>${esc(o.sel)} @ ${esc(o.odd)} · $${(+o.stake || 0).toFixed(2)}${o.res ? ' · ' + esc(o.res) : ''}</small></div><div class="od"><b class="num ${o.pl == null ? '' : o.pl >= 0 ? 'w' : 'l'}">${o.pl == null ? '—' : fmt(+o.pl)}</b></div></div>`).join('') || '<div class="empty">Nada liquidado nas últimas 24h.</div>';
   $('btnOn').textContent = d.ligado ? 'PARAR ROBÔ' : 'LIGAR ROBÔ'; $('btnOn').className = 'big' + (d.ligado ? ' stop' : '');
   for (const [id, k] of [['xResp', 'respMax'], ['xPos', 'abertasMax'], ['xPerda', 'perdaDiaMax']]) if (document.activeElement !== $(id) && !$(id).dataset.sujo) $(id).value = d.cfg[k];
 }
@@ -169,7 +183,19 @@ async function cmd(c, msg) {
   try { await rpc('rt_cmd', { p_chave: conn.c, p_cmd: c }); $('ctlMsg').textContent = msg; }
   catch (e) { $('ctlMsg').textContent = 'Não consegui enviar: ' + e.message.slice(0, 80); }
 }
-let confirma = 0;
+let confirma = 0, sairT = 0;
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-sair],[data-e]'); if (!b || !D) return;
+  if (b.dataset.sair) {
+    if (sairOk !== b.dataset.sair || Date.now() - sairT > 4000) { sairOk = b.dataset.sair; sairT = Date.now(); render(); return; }
+    sairOk = null; pedidos[b.dataset.sair] = Date.now(); cmd({ acao: 'sair', id: +b.dataset.sair || b.dataset.sair }, 'Saída enviada.'); b.textContent = 'Saída enviada…'; b.disabled = true; return;
+  }
+  const k = b.dataset.e, v = b.dataset.o, c = { acao: 'estr' };
+  if (k === 'ltd') c.ltdOn = v !== 'off';
+  else { c[k + 'On'] = v !== 'off'; c[k + 'Real'] = v === 'real'; }
+  cmd(c, 'Estratégias enviadas. Chega no robô em até 10 segundos.');
+  b.parentElement.querySelectorAll('button').forEach(x => x.className = x === b ? (v === 'real' ? 'on r' : 'on') : '');
+});
 $('btnOn').onclick = () => {
   if (!D) return;
   if (D.dados.ligado) return cmd({ acao: 'parar' }, 'PARAR enviado. O robô para em até 10 segundos.');
