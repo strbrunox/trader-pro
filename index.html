@@ -85,7 +85,7 @@ nav button svg{width:22px;height:22px}nav button.a{color:var(--w);background:rgb
  <section data-v="res" hidden>
   <h2><span>Por estratégia · hoje</span></h2><div class="list" id="estr"></div>
   <h2><span>Últimas operações</span></h2><div class="list" id="hist"></div>
-  <h2><span>Liquidadas na conta · 24h</span><span id="nLiq"></span></h2><div class="list" id="liq"></div>
+  <h2><span>Liquidadas na conta · 30 dias</span><span id="nLiq"></span></h2><div class="list" id="liq"></div>
  </section>
  <section data-v="ctl" hidden>
   <h2><span>Avisos</span></h2>
@@ -179,7 +179,8 @@ function render() {
   const plq = o => o.pl != null ? +o.pl : !/won|lost/i.test(o.res || '') ? null : /won/i.test(o.res) ? (o.lado === 'lay' ? +o.stake : o.stake * (o.odd - 1)) : (o.lado === 'lay' ? -o.stake * (o.odd - 1) : -o.stake);
   const lq = ((c && c.liq) || []).map(o => ({ ...o, pl: plq(o) }));
   $('nLiq').textContent = lq.length ? fmt(Math.round(lq.reduce((a, o) => a + (+o.pl || 0), 0) * 100) / 100) : '';
-  $('liq').innerHTML = !c || !c.liq ? '<div class="empty">Atualize o robô pra v0.12.1 pra ver aqui.</div>' : lq.map(o => `<div class="row"><div class="mn" style="font-size:10px">${o.lado === 'lay' ? 'CONTRA' : 'A FAVOR'}</div><div><b>${esc(o.jogo)}</b><small>${esc(o.sel)} @ ${esc(o.odd)} · $${(+o.stake || 0).toFixed(2)}${o.res ? ' · ' + esc(o.res) : ''}</small></div><div class="od"><b class="num ${o.pl == null ? '' : o.pl >= 0 ? 'w' : 'l'}">${o.pl == null ? '—' : fmt(+o.pl)}</b></div></div>`).join('') || '<div class="empty">Nada liquidado nas últimas 24h.</div>';
+  const pf = (d.pendentes || []); $('nLiq').title = pf.length ? pf.length + ' ordem(ns) na fila' : '';
+  $('liq').innerHTML = (pf.length ? pf.map(o => `<div class="row"><div class="mn" style="font-size:10px">FILA</div><div><b>${esc(o.jogo)}</b><small>${o.tipo === 'saida' ? 'saída' : 'entrada'} ${o.lado === 'lay' ? 'contra' : 'a favor'} @ ${esc(o.preco)} · esperando casar na Betional</small></div><div class="od"><b class="num">…</b></div></div>`).join('') : '') + (!c || !c.liq ? '<div class="empty">Atualize o robô pra ver aqui.</div>' : lq.map(o => `<div class="row"><div class="mn" style="font-size:10px">${o.lado === 'lay' ? 'CONTRA' : 'A FAVOR'}</div><div><b>${esc(o.jogo)}</b><small>${esc(o.sel)} @ ${esc(o.odd)} · $${(+o.stake || 0).toFixed(2)}${o.res ? ' · ' + esc(o.res) : ''}</small></div><div class="od"><b class="num ${o.pl == null ? '' : o.pl >= 0 ? 'w' : 'l'}">${o.pl == null ? '—' : fmt(+o.pl)}</b></div></div>`).join('') || '<div class="empty">Nada liquidado nos últimos 30 dias.</div>');
   $('btnOn').textContent = d.ligado ? 'PARAR ROBÔ' : 'LIGAR ROBÔ'; $('btnOn').className = 'big' + (d.ligado ? ' stop' : '');
   for (const [id, k] of [['xResp', 'respMax'], ['xPos', 'abertasMax'], ['xPerda', 'perdaDiaMax']]) if (document.activeElement !== $(id) && !$(id).dataset.sujo) $(id).value = d.cfg[k];
 }
