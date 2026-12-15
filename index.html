@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07130d">
+<meta name="theme-color" content="#0a0f0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Trader Pro</title>
 <link rel="manifest" href="manifest.json">
@@ -10,118 +10,312 @@
 <meta name="apple-mobile-web-app-title" content="Trader Pro">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#07130d;--p:#0c1f17;--p2:#102a1f;--ln:rgba(255,255,255,.08);--ink:#e9f3ed;--mut:#8fa89a;--w:#4ee08f;--l:#ff6b6b;--real:#ff7a7a}
+:root{
+  --bg:#0a0f0d;--s1:#111815;--s2:#16201b;--s3:#1d2a24;--ln:rgba(255,255,255,.07);--ln2:rgba(255,255,255,.12);
+  --ink:#eef4f0;--ink2:#b7c5bd;--mut:#7d8f86;--brand:#3ddc84;--brand2:#18a85a;
+  --w:#3ddc84;--wbg:rgba(61,220,132,.12);--l:#ff5d5d;--lbg:rgba(255,93,93,.12);--warn:#ffb648;--info:#8fb4ff;
+  --r:18px;
+}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
-.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
-header{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
-.mk{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4ee08f,#1fa463);display:grid;place-items:center}
-header b{font-size:17px}header small{display:block;color:var(--mut);font-size:12px}
-.badge{margin-left:auto;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(157,188,255,.12);color:#9dbcff}
-.badge.real{background:rgba(255,122,122,.14);color:var(--real)}
-main{padding:0 14px;max-width:560px;margin:0 auto}
-.hero{background:radial-gradient(120% 120% at 100% 0,#163d2b 0,var(--p) 60%);border:1px solid var(--ln);border-radius:20px;padding:16px;margin-top:8px}
-.st{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.02em}
-.dot{width:8px;height:8px;border-radius:50%;background:#56645c}.on .dot{background:var(--w);box-shadow:0 0 0 0 rgba(78,224,143,.6);animation:p 1.8s infinite}
-@keyframes p{70%{box-shadow:0 0 0 8px rgba(78,224,143,0)}100%{box-shadow:0 0 0 0 rgba(78,224,143,0)}}
-@media(prefers-reduced-motion:reduce){.on .dot{animation:none}}
-.pl{font-size:clamp(40px,13vw,56px);font-weight:800;line-height:1.05;margin:6px 0 2px}
-.w{color:var(--w)}.l{color:var(--l)}.cap{color:var(--mut);font-size:12.5px}
-.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.chip{background:rgba(255,255,255,.04);border:1px solid var(--ln);border-radius:12px;padding:9px 10px}.chip span{display:block;font-size:11px;color:var(--mut)}.chip b{font-size:16px}
-h2{font-size:13px;color:var(--mut);font-weight:800;margin:20px 4px 8px;display:flex;justify-content:space-between}
-.card{background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:12px 14px;margin-bottom:8px}
-.r1{display:flex;justify-content:space-between;gap:10px;font-weight:700}.r2{color:var(--mut);font-size:12.5px;margin-top:3px}
-.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--ln)}
-.row:last-child{border-bottom:0}.mn{font-weight:800;font-size:13px;background:rgba(255,255,255,.06);border-radius:8px;text-align:center;padding:5px 0}
-.row b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row small{color:var(--mut);font-size:12px}
-.row .od{text-align:right}.ok .mn{background:rgba(78,224,143,.16);color:var(--w)}
-.list{background:var(--p);border:1px solid var(--ln);border-radius:16px;overflow:hidden}
-.empty{color:var(--mut);font-size:13.5px;padding:14px;text-align:center}
-.bar{height:5px;border-radius:9px;background:rgba(255,255,255,.07);margin-top:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff6b9a,#ffb36b)}
-.big{width:100%;height:58px;border:0;border-radius:16px;font:800 17px Inter,sans-serif;color:#04140c;background:linear-gradient(135deg,#4ee08f,#1fa463);margin-top:6px}
-.big.stop{background:linear-gradient(135deg,#ff7a7a,#e0414b);color:#fff}
-.f{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}.f:last-of-type{border:0}
-.f input{width:110px;height:44px;border-radius:12px;border:1px solid var(--ln);background:#06100b;color:var(--ink);font:600 16px Inter;padding:0 12px;text-align:right}
-.seg{display:flex;gap:6px}.seg button{flex:1;height:38px;border-radius:12px;border:1px solid var(--ln);background:rgba(255,255,255,.04);color:var(--ink);font:700 13px Inter}.seg button.on{background:#4ee08f;color:#04140c;border-color:#4ee08f}.seg button.on.r{background:var(--real);border-color:var(--real);color:#fff}.ex{height:36px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:rgba(255,90,90,.12);color:var(--ink);font:700 13px Inter;margin-top:8px}
-.sec{height:46px;width:100%;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--ink);font:700 15px Inter;margin-top:10px}
-button:focus-visible,input:focus-visible{outline:2px solid #7aa7ff;outline-offset:2px}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(7,19,13,.94);backdrop-filter:blur(10px);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav button{height:52px;border:0;background:none;color:var(--mut);font:700 12px Inter;border-radius:12px;display:grid;place-items:center;gap:2px}
-nav button svg{width:22px;height:22px}nav button.a{color:var(--w);background:rgba(78,224,143,.08)}
-.toast{position:fixed;left:12px;right:12px;top:14px;z-index:99;border-radius:18px;padding:16px 18px;font:800 20px Inter,sans-serif;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);transition:opacity .4s}.toast.g{background:linear-gradient(135deg,#4ee08f,#1fa463);color:#04140c}.toast.r{background:linear-gradient(135deg,#ff6b6b,#c0392b);color:#fff}.toast small{display:block;font:600 13px Inter;margin-top:4px;opacity:.85}
-.alerta{background:rgba(255,179,107,.1);border:1px solid rgba(255,179,107,.35);color:#ffcf9e;border-radius:14px;padding:10px 12px;font-size:13.5px;margin-top:10px}
-.lg div{font-size:12.5px;color:#b9cbc1;padding:5px 0;border-bottom:1px dashed var(--ln)}
-.setup{padding:30px 18px;max-width:460px;margin:auto}.setup input{width:100%;height:48px;border-radius:12px;border:1px solid var(--ln);background:#06100b;color:var(--ink);font:16px Inter;padding:0 12px;margin:6px 0 12px}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.w{color:var(--w)}.l{color:var(--l)}.m{color:var(--mut)}
+button{font-family:inherit;cursor:pointer}
 [hidden]{display:none!important}
+button:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+
+/* topo */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 16px 10px;background:rgba(10,15,13,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid transparent}
+.top.sc{border-bottom-color:var(--ln)}
+.logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(140deg,var(--brand),var(--brand2));display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(61,220,132,.25)}
+.top h1{font-size:16px;font-weight:800;margin:0;letter-spacing:-.01em}.top small{display:block;color:var(--mut);font-size:11.5px;font-weight:500}
+.pill{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.04em;padding:6px 10px;border-radius:999px;background:var(--s2);color:var(--ink2);border:1px solid var(--ln)}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+.pill.on i{background:var(--w);box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:pulse 1.8s infinite}
+.pill.real{color:#ffb3b3;border-color:rgba(255,93,93,.35);background:rgba(255,93,93,.08)}
+.pill.sim{color:var(--info);border-color:rgba(143,180,255,.3);background:rgba(143,180,255,.08)}
+.pill.off i{background:var(--warn)}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+@media(prefers-reduced-motion:reduce){.pill.on i{animation:none}}
+
+main{padding:4px 14px 0;max-width:620px;margin:0 auto}
+section{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.h{display:flex;align-items:baseline;justify-content:space-between;margin:22px 4px 10px}
+.h b{font-size:13px;font-weight:700;color:var(--ink2);letter-spacing:.01em}.h span{font-size:12px;color:var(--mut)}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r);padding:14px 16px}
+.card+.card{margin-top:8px}
+.list{background:var(--s1);border:1px solid var(--ln);border-radius:var(--r);overflow:hidden}
+.empty{color:var(--mut);font-size:13.5px;padding:18px;text-align:center}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 14px;background:linear-gradient(160deg,#14231c 0%,#0f1814 60%);border:1px solid var(--ln2)}
+.hero:before{content:"";position:absolute;inset:-40% -30% auto auto;width:260px;height:260px;background:radial-gradient(closest-side,rgba(61,220,132,.16),transparent);pointer-events:none}
+.lbl{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.02em}
+.big{font-size:clamp(34px,10.5vw,46px);font-weight:700;line-height:1.05;margin:4px 0 2px}
+.delta{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 9px;border-radius:999px}
+.delta.w{background:var(--wbg)}.delta.l{background:var(--lbg)}.delta.z{background:var(--s3);color:var(--ink2)}
+.spark{display:block;width:100%;height:64px;margin:12px 0 2px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.kpi{background:rgba(255,255,255,.035);border:1px solid var(--ln);border-radius:14px;padding:10px 11px}
+.kpi span{display:block;font-size:11px;color:var(--mut);font-weight:600}.kpi b{display:block;font-size:15.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi small{font-size:11px;color:var(--mut)}
+
+.alerta{display:flex;gap:10px;align-items:flex-start;background:rgba(255,182,72,.08);border:1px solid rgba(255,182,72,.3);color:#ffd9a3;border-radius:14px;padding:11px 13px;font-size:13.5px;margin-top:10px}
+.alerta.red{background:rgba(255,93,93,.08);border-color:rgba(255,93,93,.35);color:#ffc2c2}
+
+/* posição */
+.pos .r1{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:15px}
+.pos .r1 span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pos .r1 span:last-child{white-space:nowrap;flex:none}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:11.5px;font-weight:600;color:var(--ink2);background:var(--s3);border-radius:7px;padding:3px 7px}
+.tag.real{color:#ffb3b3;background:rgba(255,93,93,.1)}.tag.sim{color:var(--info);background:rgba(143,180,255,.1)}
+.prog{height:4px;border-radius:9px;background:rgba(255,255,255,.06);margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--brand2),var(--brand))}
+.prow{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin-top:5px}
+.btn{height:44px;border-radius:13px;border:1px solid var(--ln2);background:var(--s2);color:var(--ink);font:700 14px Inter,sans-serif;padding:0 16px}
+.btn.sm{height:36px;font-size:13px;margin-top:10px}
+.btn.danger{background:rgba(255,93,93,.1);border-color:rgba(255,93,93,.35);color:#ffc2c2}
+.btn.full{width:100%;margin-top:10px}
+.btn:disabled{opacity:.45;cursor:default}
+.cta{width:100%;height:56px;border:0;border-radius:16px;font:800 16px Inter,sans-serif;letter-spacing:.02em;color:#04140b;background:linear-gradient(140deg,var(--brand),var(--brand2));box-shadow:0 8px 24px rgba(61,220,132,.2)}
+.cta.stop{background:linear-gradient(140deg,#ff6b6b,#d63a44);color:#fff;box-shadow:0 8px 24px rgba(255,93,93,.2)}
+
+/* linhas */
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.row:last-child{border-bottom:0}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--s3);color:var(--ink2)}
+.ic.w{background:var(--wbg);color:var(--w)}.ic.l{background:var(--lbg);color:var(--l)}
+.row b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v{text-align:right}.row .v b{font-size:14.5px;font-weight:700}
+.row.tap{cursor:pointer}.row.tap:active{background:var(--s2)}
+
+/* período */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;background:var(--s1);border:1px solid var(--ln);border-radius:14px}
+.seg button{height:34px;border:0;border-radius:10px;background:none;color:var(--mut);font:700 13px Inter,sans-serif}
+.seg button.on{background:var(--s3);color:var(--ink)}
+
+/* calendário */
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-h b{font-size:15px}
+.cal-h button{width:36px;height:36px;border-radius:11px;border:1px solid var(--ln);background:var(--s2);color:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal .wd{font-size:10.5px;color:var(--mut);text-align:center;font-weight:700;padding-bottom:2px}
+.cd{aspect-ratio:1/1.08;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid transparent;display:flex;flex-direction:column;justify-content:space-between;padding:5px 5px 4px;font-size:11px;color:var(--mut)}
+.cd .dn{font-weight:700}
+.cd .dv{font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:700;text-align:right;letter-spacing:-.04em;white-space:nowrap;overflow:hidden}
+.cd.w{background:rgba(61,220,132,var(--a));color:#d8ffe8;cursor:pointer}.cd.l{background:rgba(255,93,93,var(--a));color:#ffe0e0;cursor:pointer}
+.cd.z{background:rgba(255,255,255,.06);color:var(--ink2);cursor:pointer}
+.cd.hj{border-color:var(--ln2)}.cd.x{visibility:hidden}
+.cal-f{display:flex;justify-content:space-between;margin-top:12px;font-size:12.5px;color:var(--mut)}
+
+.chart{display:block;width:100%}
+.chart text{font:600 10px Inter,sans-serif;fill:var(--mut)}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--s1);border:1px solid var(--ln);border-radius:16px;padding:13px 14px}
+.stat span{display:block;font-size:11.5px;color:var(--mut);font-weight:600}
+.stat b{display:block;font-size:19px;font-weight:700;margin-top:4px}
+.stat small{display:block;font-size:11.5px;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ring{display:flex;align-items:center;gap:16px}
+.ring svg{flex:none}
+.legend{display:grid;gap:6px;font-size:13px}.legend div{display:flex;justify-content:space-between;gap:12px}.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+
+/* radar */
+.rad .ic{font-family:"JetBrains Mono",monospace;font-size:12px}
+.rad.ok .ic{background:var(--wbg);color:var(--w)}
+.badge{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:2px 7px;border-radius:6px;background:var(--wbg);color:var(--w);margin-left:6px;vertical-align:1px}
+
+/* robô */
+.f{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--ln)}.f:last-child{border-bottom:0}
+.f label{font-size:14px;font-weight:500}.f small{display:block;font-size:12px;color:var(--mut)}
+.f input{width:104px;height:42px;border-radius:12px;border:1px solid var(--ln2);background:var(--bg);color:var(--ink);font:600 16px "JetBrains Mono",monospace;padding:0 12px;text-align:right}
+.opt{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}.opt.two{grid-template-columns:repeat(2,1fr)}
+.opt button{height:38px;border-radius:11px;border:1px solid var(--ln);background:var(--s2);color:var(--ink2);font:700 12.5px Inter,sans-serif}
+.opt button.on{background:var(--brand);border-color:var(--brand);color:#04140b}.opt button.on.r{background:var(--l);border-color:var(--l);color:#fff}
+.srv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.srv button{height:74px;border-radius:14px;border:1px solid var(--ln);background:var(--s2);color:var(--ink);font:700 13px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.srv button svg{width:20px;height:20px;color:var(--ink2)}
+.srv button small{font-size:10.5px;color:var(--mut);font-weight:600}
+.lg{font-size:12.5px;color:var(--ink2)}.lg div{padding:7px 0;border-bottom:1px dashed var(--ln)}.lg div:last-child{border:0}
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.msg{font-size:12.5px;color:var(--mut);margin-top:8px;min-height:18px}
+
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(13,19,16,.9);backdrop-filter:saturate(1.4) blur(16px);-webkit-backdrop-filter:saturate(1.4) blur(16px);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{height:56px;border:0;background:none;color:var(--mut);font:600 11px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:14px}
+nav button svg{width:22px;height:22px}
+nav button.a{color:var(--ink)}nav button.a svg{color:var(--brand)}
+
+/* sheet */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{width:100%;max-width:620px;max-height:84vh;overflow:auto;background:var(--s1);border-radius:24px 24px 0 0;border:1px solid var(--ln2);border-bottom:0;padding:10px 16px calc(20px + env(safe-area-inset-bottom))}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--ln2);margin:0 auto 12px}
+.sheet h3{margin:0;font-size:18px}
+
+.toast{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:99;max-width:520px;margin:auto;border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 18px 50px rgba(0,0,0,.5);transition:opacity .4s,transform .4s;background:var(--s2);border:1px solid var(--ln2)}
+.toast .ic{flex:none}.toast b{display:block;font-size:17px}.toast small{display:block;font-size:12.5px;color:var(--ink2)}
+
+.setup{padding:36px 20px;max-width:460px;margin:auto}
+.setup h2{font-size:26px;margin:0 0 8px;letter-spacing:-.02em}
+.setup label{display:block;font-size:13px;color:var(--ink2);margin-top:12px}
+.setup input{width:100%;height:50px;border-radius:14px;border:1px solid var(--ln2);background:var(--s1);color:var(--ink);font:15px Inter;padding:0 14px;margin-top:6px}
+.foot{text-align:center;color:var(--mut);font-size:11.5px;margin:26px 0 6px}
 </style></head>
 <body>
-<header><div class="mk"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M3 17l6-7 4 3 8-9" fill="none" stroke="#04140c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div><b>Trader Pro</b><small id="sub">conectando…</small></div><span class="badge" id="badge">—</span></header>
+<header class="top" id="top">
+ <div class="logo"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M3 17l6-7 4 3 8-9" fill="none" stroke="#04140b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div><h1 id="ttl">Trader Pro</h1><small id="sub">conectando…</small></div>
+ <span class="pill" id="pill"><i></i><span id="pillT">—</span></span>
+</header>
 
 <div class="setup" id="setup" hidden>
- <h1 style="font-size:24px;margin:0 0 8px">Conectar ao robô</h1>
- <p class="cap" style="font-size:14px">Abra o link copiado no painel do robô (botão <b>Copiar link do app</b>). Ou cole os dados abaixo.</p>
- <label>Cole aqui o link inteiro do app (ou só a Project URL)<input id="iu" placeholder="https://strbrunox.github.io/trader-pro/#u=..." autocomplete="off"></label>
+ <h2>Conectar ao robô</h2>
+ <p class="m" style="font-size:14px;margin:0">Abra o link copiado no painel do robô (botão <b>Copiar link do app</b>) ou cole os dados abaixo.</p>
+ <label>Link do app (ou só a Project URL)<input id="iu" placeholder="https://strbrunox.github.io/trader-pro/#u=..." autocomplete="off"></label>
  <label>Chave anon<input id="ik" autocomplete="off"></label>
  <label>Código do robô<input id="ic" autocomplete="off"></label>
- <button class="big" id="salvarSetup">Conectar</button>
+ <button class="cta" id="salvarSetup" style="margin-top:18px">Conectar</button>
+ <button class="btn full" id="verDemo">Ver demonstração</button>
 </div>
 
 <main id="app" hidden>
- <section data-v="agora">
-  <div class="hero" id="hero"><div class="st"><span class="dot"></span><span id="st">—</span></div>
-   <div class="pl num" id="pl">$0,00</div><div class="cap">resultado de hoje</div>
-   <div class="chips"><div class="chip"><span>Entradas</span><b class="num" id="cE">—</b></div><div class="chip"><span>Acerto</span><b class="num" id="cA">—</b></div><div class="chip"><span>Saldo</span><b class="num" id="cS">—</b></div></div>
+ <!-- INÍCIO -->
+ <section data-v="inicio">
+  <div class="hero">
+   <div class="lbl">Saldo na Betional</div>
+   <div class="big num" id="saldo">—</div>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="delta z" id="dHoje">—</span><span class="lbl" id="dHojeL">hoje</span></div>
+   <svg class="spark" id="spark" viewBox="0 0 320 64" preserveAspectRatio="none" aria-label="Resultado acumulado dos últimos 14 dias"></svg>
+   <div class="kpis">
+    <div class="kpi"><span>Semana</span><b class="num" id="kSem">—</b></div>
+    <div class="kpi"><span>Mês</span><b class="num" id="kMes">—</b></div>
+    <div class="kpi"><span>Acerto 30d</span><b class="num" id="kAc">—</b></div>
+   </div>
   </div>
-  <div id="offline"></div>
-  <h2><span>Na conta (Betional)</span><span id="nConta"></span></h2><div id="conta"></div>
-  <h2><span>Posições do robô</span><span id="nPos"></span></h2><div id="pos"></div>
-  <h2><span>Atividade</span></h2><div class="card lg" id="log"></div>
+  <div id="alertas"></div>
+  <div class="h"><b>Posições abertas</b><span id="nPos"></span></div>
+  <div id="pos"></div>
+  <div class="h"><b>Últimas operações</b><button class="btn sm" style="margin:0;height:30px;font-size:12px" data-go="diario">Ver diário</button></div>
+  <div class="list" id="ult"></div>
  </section>
- <section data-v="radar" hidden><h2><span>Radar ao vivo</span><span id="nOk"></span></h2><div class="list" id="radar"></div></section>
- <section data-v="res" hidden>
-  <h2><span>Por estratégia · hoje</span></h2><div class="list" id="estr"></div>
-  <h2><span>Últimas operações</span></h2><div class="list" id="hist"></div>
-  <h2><span>Liquidadas na conta · 30 dias</span><span id="nLiq"></span></h2><div class="list" id="liq"></div>
- </section>
- <section data-v="ctl" hidden>
-  <h2><span>Avisos</span></h2>
-  <div class="card"><button class="sec" id="btnSom" style="margin-top:0">🔔 Ativar som e notificação de green/red</button><div class="cap" id="somMsg" style="margin-top:8px">Funciona com o app aberto. Pra receber com o celular bloqueado, use o app ntfy (te passo o código).</div></div>
-  <h2><span>Controle</span></h2>
-  <div class="card"><button class="big" id="btnOn">—</button><div class="cap" id="ctlMsg" style="margin-top:8px">O comando chega no robô em até 10 segundos.</div></div>
-  <h2><span>Estratégias</span></h2>
-  <div class="card" id="estrCtl"><div class="cap">Atualize o robô pra v0.12.1 pra controlar as estratégias daqui.</div></div>
-  <h2><span>Limites</span></h2>
+
+ <!-- DIÁRIO -->
+ <section data-v="diario" hidden>
+  <div class="h" style="margin-top:12px"><b>Resultado por dia</b><span>pela conta Betional</span></div>
   <div class="card">
-   <div class="f"><span>Responsabilidade por entrada ($)</span><input id="xResp" type="number" inputmode="decimal"></div>
-   <div class="f"><span>Posições ao mesmo tempo</span><input id="xPos" type="number" inputmode="numeric"></div>
-   <div class="f"><span>Perda máxima no dia ($)</span><input id="xPerda" type="number" inputmode="decimal"></div>
-   <button class="sec" id="btnCfg">Enviar ajustes</button>
+   <div class="cal-h"><button id="mAnt" aria-label="Mês anterior">‹</button><b id="mNome">—</b><button id="mProx" aria-label="Próximo mês">›</button></div>
+   <div class="cal" id="cal"></div>
+   <div class="cal-f"><span id="mDias">—</span><span>Mês: <b class="num" id="mTot">—</b></span></div>
   </div>
-  <button class="sec" id="sair" style="margin-top:22px">Desconectar este celular</button>
+  <div class="h"><b>Últimos 30 dias</b><span id="bTot"></span></div>
+  <div class="card" style="padding:12px 10px 6px"><svg class="chart" id="bars" viewBox="0 0 340 150"></svg></div>
+  <div class="h"><b>Dias</b><span>toque pra ver as operações</span></div>
+  <div class="list" id="dias"></div>
+  <button class="btn full" id="maisDias" hidden>Mostrar todos os dias</button>
+ </section>
+
+ <!-- ESTATÍSTICAS -->
+ <section data-v="stats" hidden>
+  <div style="margin-top:12px" class="seg" id="per"><button data-p="7">7 dias</button><button data-p="30" class="on">30 dias</button><button data-p="mes">Mês</button><button data-p="tudo">Tudo</button></div>
+  <div class="card" style="margin-top:10px">
+   <div class="lbl">Lucro no período</div>
+   <div class="big num" id="sTot">—</div>
+   <div class="lbl" id="sSub">—</div>
+   <svg class="chart" id="eq" viewBox="0 0 340 140" style="margin-top:10px"></svg>
+  </div>
+  <div class="h"><b>Desempenho</b></div>
+  <div class="card ring"><svg id="donut" width="96" height="96" viewBox="0 0 96 96"></svg><div class="legend" style="flex:1" id="dLeg"></div></div>
+  <div class="grid2" style="margin-top:8px" id="grid"></div>
+  <div class="h"><b>Por estratégia</b><span>operações do robô</span></div>
+  <div class="list" id="estr"></div>
+  <div class="h"><b>Simulação (sem dinheiro)</b></div>
+  <div class="list" id="estrSim"></div>
+ </section>
+
+ <!-- RADAR -->
+ <section data-v="radar" hidden>
+  <div class="h" style="margin-top:12px"><b>Jogos ao vivo no radar</b><span id="nOk"></span></div>
+  <div class="list" id="radar"></div>
+  <p class="m" style="font-size:12px;margin:10px 4px">Verde = jogo dentro da regra de entrada. O robô entra sozinho se houver vaga e o modo permitir.</p>
+ </section>
+
+ <!-- ROBÔ -->
+ <section data-v="robo" hidden>
+  <div class="card" style="margin-top:12px">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="lbl">Status</div><div style="font-size:20px;font-weight:800" id="rSt">—</div></div><span class="pill" id="rModo">—</span></div>
+   <div class="m" style="font-size:13px;margin-top:4px" id="rStatus">—</div>
+   <div class="info"><div class="kpi"><span>Versão</span><b class="num" id="rVer">—</b></div><div class="kpi"><span>Último sinal</span><b class="num" id="rSinal">—</b></div><div class="kpi"><span>Entradas hoje</span><b class="num" id="rEnt">—</b></div></div>
+   <button class="cta" id="btnOn" style="margin-top:14px">—</button>
+   <div class="msg" id="ctlMsg">O comando chega no robô em até 10 segundos.</div>
+  </div>
+
+  <div class="h"><b>Estratégias</b></div>
+  <div class="card" id="estrCtl"><div class="m">Carregando…</div></div>
+
+  <div class="h"><b>Gestão de risco</b></div>
+  <div class="card">
+   <div class="f"><label>Responsabilidade por entrada<small>quanto pode perder em cada aposta</small></label><input id="xResp" type="number" inputmode="decimal"></div>
+   <div class="f"><label>Posições ao mesmo tempo</label><input id="xPos" type="number" inputmode="numeric"></div>
+   <div class="f"><label>Perda máxima no dia<small>o robô para de entrar ao chegar nela</small></label><input id="xPerda" type="number" inputmode="decimal"></div>
+   <button class="btn full" id="btnCfg">Salvar limites</button>
+   <div class="msg" id="cfgMsg"></div>
+  </div>
+
+  <div class="h"><b>Servidor</b><span>em breve</span></div>
+  <div class="srv" id="srv">
+   <button data-srv="atualizar" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Atualizar robô<small>em breve</small></button>
+   <button data-srv="voltar" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Voltar versão<small>em breve</small></button>
+   <button data-srv="recarregar" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></svg>Recarregar página<small>em breve</small></button>
+   <button data-srv="print" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/></svg>Print da tela<small>em breve</small></button>
+  </div>
+
+  <div class="h"><b>Avisos</b></div>
+  <div class="card"><button class="btn full" id="btnSom" style="margin-top:0">🔔 Ativar som e notificação de green/red</button><div class="msg" id="somMsg">Funciona com o app aberto. Com o celular bloqueado, os avisos chegam pelo app ntfy.</div></div>
+
+  <div class="h"><b>Atividade do robô</b></div>
+  <div class="card lg" id="log"></div>
+
+  <button class="btn full" id="sair" style="margin-top:22px">Desconectar este celular</button>
+  <div class="foot">Trader Pro · <span id="foot"></span></div>
  </section>
 </main>
 
 <nav id="nav" hidden>
- <button data-t="agora" class="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-7 4 3 8-9"/></svg>Agora</button>
- <button data-t="radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 12l6-4"/></svg>Radar</button>
- <button data-t="res"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Resultados</button>
- <button data-t="ctl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>Controle</button>
+ <button data-t="inicio" class="a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Início</button>
+ <button data-t="diario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Diário</button>
+ <button data-t="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Estatísticas</button>
+ <button data-t="radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-5"/></svg>Radar</button>
+ <button data-t="robo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/></svg>Robô</button>
 </nav>
 
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = x => x == null || isNaN(x) ? '—' : (x >= 0 ? '+' : '−') + '$' + Math.abs(x).toFixed(2).replace('.', ',');
-const KEY = 'traderpro-conn';
-let conn = null, D = null, atual = null, sairOk = null, pedidos = {};
+const nf = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = x => x == null || isNaN(x) ? '—' : '$' + nf.format(x);
+const fmt = x => x == null || isNaN(x) ? '—' : (x > 0.004 ? '+' : x < -0.004 ? '−' : '') + '$' + nf.format(Math.abs(x));
+const fmtK = x => Math.abs(x) >= 1000 ? (x < 0 ? '−' : '+') + (Math.abs(x) / 1000).toFixed(1).replace('.', ',') + 'k' : (x < 0 ? '−' : x > 0 ? '+' : '') + Math.round(Math.abs(x));
+const cls = x => x > 0.004 ? 'w' : x < -0.004 ? 'l' : '';
+const TZ = 'America/Sao_Paulo';
+const diaKey = d => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ }); // AAAA-MM-DD
+const hojeK = () => diaKey(Date.now());
+const kDe = br => { const [d, m, a] = String(br).split('/'); return a + '-' + m + '-' + d; }; // dd/mm/aaaa -> AAAA-MM-DD
+const addD = (k, n) => { const d = new Date(k + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dLabel = (k, o) => new Date(k + 'T12:00:00Z').toLocaleDateString('pt-BR', { timeZone: 'UTC', ...(o || { weekday: 'short', day: '2-digit', month: '2-digit' }) });
+const sel = s => /^the draw$/i.test(String(s).trim()) ? 'o empate' : s;
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const limpaJogo = j => String(j || '').replace(/\s+v\s+/i, ' x ');
 
-const h = new URLSearchParams(location.hash.slice(1));
-if (h.get('u') && h.get('k') && h.get('c')) { conn = { u: h.get('u'), k: h.get('k'), c: h.get('c') }; try { localStorage.setItem(KEY, JSON.stringify(conn)); } catch (e) {} }
+const KEY = 'traderpro-conn';
+let verTodos = false, conn = null, D = null, H = null, demo = false, sairOk = null, pedidos = {}, per = '30', mesVer = null;
+
+const hs = new URLSearchParams(location.hash.slice(1));
+if (hs.has('demo')) demo = true;
+if (hs.get('u') && hs.get('k') && hs.get('c')) { conn = { u: hs.get('u'), k: hs.get('k'), c: hs.get('c') }; try { localStorage.setItem(KEY, JSON.stringify(conn)); } catch (e) {} }
 if (!conn) { try { conn = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
 
 async function rpc(fn, body) {
@@ -130,68 +324,275 @@ async function rpc(fn, body) {
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 
+/* ---------- navegação ---------- */
+let aba = 'inicio';
 function tab(t) {
+  aba = t;
   document.querySelectorAll('[data-v]').forEach(s => s.hidden = s.dataset.v !== t);
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('a', b.dataset.t === t));
+  scrollTo(0, 0); render();
 }
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) tab(g.dataset.go); });
+addEventListener('scroll', () => $('top').classList.toggle('sc', scrollY > 4), { passive: true });
 
-function render() {
-  if (!D) return;
-  const d = D.dados, idade = (new Date(D.agora) - new Date(D.atualizado)) / 1000;
-  checarFechadas(d);
-  const real = d.modo === 'real';
-  $('badge').textContent = real ? 'REAL' : 'SIMULAÇÃO'; $('badge').className = 'badge' + (real ? ' real' : '');
-  $('sub').textContent = 'atualizado há ' + (idade < 60 ? Math.round(idade) + 's' : Math.round(idade / 60) + ' min');
-  $('hero').classList.toggle('on', !!d.ligado && idade < 60);
-  $('st').textContent = (d.ligado ? 'OPERANDO' : 'PAUSADO') + ' · ' + (d.status || '');
-  $('pl').textContent = fmt(d.plDia); $('pl').className = 'pl num ' + (d.plDia >= 0 ? 'w' : 'l');
-  $('cE').textContent = d.entradas; $('cA').textContent = d.fechadas ? Math.round(d.acertos / d.fechadas * 100) + '%' : '—';
-  $('cS').textContent = d.saldo == null ? '—' : '$' + d.saldo.toFixed(2).replace('.', ',');
-  $('offline').innerHTML = idade > 60 ? `<div class="alerta">O robô não manda sinal há ${Math.round(idade / 60)} min. Confira se o PC da nuvem está ligado e a aba Ao vivo aberta.</div>` : '';
-  $('nPos').textContent = d.abertas.length + '/' + d.cfg.abertasMax;
-  $('pos').innerHTML = d.abertas.length ? d.abertas.map(p => `<div class="card"><div class="r1"><span>${esc(p.jogo)}</span><span class="num ${p.est == null ? '' : p.est >= 0 ? 'w' : 'l'}">${p.est == null ? (p.placar || '') : fmt(p.est)}</span></div>
-    <div class="r2">${esc(p.estr)} · @ ${esc(p.preco)} · $${esc(p.stake)} · resp. $${esc(p.resp)}${p.placar ? ' · ' + esc(p.placar) : ''}</div>
-    <div class="bar"><i style="width:${Math.min(100, (p.min || 0) / 90 * 100)}%"></i></div><div class="r2">${p.min ?? '?'}'</div>${p.id == null ? '' : p.forcar || Date.now() - (pedidos[p.id] || 0) < 60000 ? '<div class="r2"><b>Saída pedida, o robô está saindo…</b></div>' : `<button class="ex" data-sair="${esc(p.id)}">${sairOk === String(p.id) ? 'Toque de novo pra SAIR' : 'Sair agora'}</button>`}</div>`).join('') : '<div class="card empty">Nenhuma posição aberta agora.</div>';
-  const c = d.conta, g = {};
-  for (const o of (c && c.pos) || []) { const k = o.jogo + '|' + o.sel + '|' + o.lado; const x = g[k] || (g[k] = { ...o, stake: 0, pnl: 0, sp: 0 }); x.stake += +o.stake || 0; x.sp += (+o.stake || 0) * (+o.odd || 0); x.pnl += +o.pnl || 0; }
-  const gl = Object.values(g).map(x => ({ ...x, odd: x.stake ? x.sp / x.stake : x.odd }));
-  $('nConta').textContent = c ? 'em risco $' + (+c.emRisco || 0).toFixed(2).replace('.', ',') : '';
-  $('conta').innerHTML = !c ? '<div class="card empty">Atualize o robô pra v0.12 pra ver a conta aqui.</div>' : gl.length ? gl.map(x => { const lay = x.lado === 'lay', resp = lay ? x.stake * (x.odd - 1) : x.stake;
-    return `<div class="card"><div class="r1"><span>${esc(x.jogo)}</span><span class="num ${x.pnl >= 0 ? 'w' : 'l'}">${fmt(Math.round(x.pnl * 100) / 100)}</span></div>
-    <div class="r2">${lay ? 'Contra' : 'A favor'} ${esc(x.sel)} @ ${x.odd.toFixed(2)} · $${x.stake.toFixed(2)} · resp. $${resp.toFixed(2)}${x.atual ? ' · agora ' + esc(x.atual) : ''}${x.falta ? ' · falta casar $' + esc(x.falta) : ''}</div></div>`; }).join('')
-    + `<div class="r2" style="text-align:right;margin:-2px 4px 8px">Lucro/prejuízo aberto: <b class="num ${c.pnl >= 0 ? 'w' : 'l'}">${fmt(c.pnl)}</b></div>` : '<div class="card empty">Nenhuma aposta aberta na conta.</div>';
-  $('log').innerHTML = (d.log || []).slice(0, 8).map(l => `<div>${esc(l)}</div>`).join('') || '<div>Sem atividade.</div>';
-  $('nOk').textContent = d.radar.filter(r => r.ok).length + ' pronto(s)';
-  $('radar').innerHTML = d.radar.map(r => `<div class="row ${r.ok ? 'ok' : ''}"><div class="mn num">${r.min == null ? '—' : r.min + "'"}</div><div><b>${esc(r.jogo)}</b><small>${esc(r.placar || 'sem placar')}</small></div><div class="od"><b class="num">X ${r.x == null ? '—' : r.x.toFixed(2)}</b><small>${esc(r.motivo)}</small></div></div>`).join('') || '<div class="empty">Nenhum jogo no radar.</div>';
-  const hoje = new Date().toLocaleDateString('pt-BR'), th = d.trades.filter(t => t.dia === hoje);
-  const ests = [...new Set(['Lay ao empate', 'Favorito pressionando', 'Empate no relógio', ...th.map(t => t.estr)])];
-  $('estr').innerHTML = ests.map(n => { const f = th.filter(t => t.estr === n && t.status === 'fechada'), p = f.reduce((a, t) => a + (t.pl || 0), 0), ab = th.filter(t => t.estr === n && t.status === 'aberta').length;
-    return `<div class="row"><div class="mn num">${f.length}</div><div><b>${esc(n)}</b><small>${f.length ? Math.round(f.filter(t => t.pl > 0).length / f.length * 100) + '% acerto' : 'sem resultado'} · ${ab} aberta(s)</small></div><div class="od"><b class="num ${p >= 0 ? 'w' : 'l'}">${fmt(p)}</b></div></div>`; }).join('');
-  $('hist').innerHTML = d.trades.slice().reverse().slice(0, 30).map(t => `<div class="row"><div class="mn" style="font-size:10px;color:${t.modo === 'real' ? 'var(--real)' : '#9dbcff'}">${t.modo === 'real' ? 'REAL' : 'SIM'}</div><div><b>${esc(t.jogo)}</b><small>${esc(t.dia)} · ${esc(t.estr)}${t.motivo ? ' · ' + esc(t.motivo) : ''}</small></div><div class="od"><b class="num ${t.status === 'aberta' ? '' : t.pl >= 0 ? 'w' : 'l'}">${t.status === 'aberta' ? 'aberta' : fmt(t.pl)}</b></div></div>`).join('') || '<div class="empty">Sem operações ainda.</div>';
-  const cf = d.cfg || {};
-  if ('ltdOn' in cf) {
-    const st = (on, real) => !on ? 'off' : real ? 'real' : 'sim';
-    const linha = (nome, k, val, temSim) => `<div class="f" style="display:block"><span>${nome}</span><div class="seg" style="margin-top:6px">${(temSim ? ['off', 'sim', 'real'] : ['off', 'real']).map(o => `<button data-e="${k}" data-o="${o}" class="${o === val ? (o === 'real' ? 'on r' : 'on') : ''}">${o === 'off' ? 'Desligada' : o === 'sim' ? 'Simulação' : 'Real'}</button>`).join('')}</div></div>`;
-    $('estrCtl').innerHTML = linha('Lay ao empate', 'ltd', cf.ltdOn ? 'real' : 'off', false) + linha('Favorito pressionando', 'fav', st(cf.favOn, cf.favReal), true) + linha('Empate no relógio', 'rel', st(cf.relOn, cf.relReal), true)
-      + '<div class="cap" style="margin-top:8px">"Real" só aposta de verdade com o robô no modo REAL.</div>';
-  }
-  const plq = o => o.pl != null ? +o.pl : !/won|lost/i.test(o.res || '') ? null : /won/i.test(o.res) ? (o.lado === 'lay' ? +o.stake : o.stake * (o.odd - 1)) : (o.lado === 'lay' ? -o.stake * (o.odd - 1) : -o.stake);
-  const lq = ((c && c.liq) || []).map(o => ({ ...o, pl: plq(o) }));
-  $('nLiq').textContent = lq.length ? fmt(Math.round(lq.reduce((a, o) => a + (+o.pl || 0), 0) * 100) / 100) : '';
-  const pf = (d.pendentes || []); $('nLiq').title = pf.length ? pf.length + ' ordem(ns) na fila' : '';
-  $('liq').innerHTML = (pf.length ? pf.map(o => `<div class="row"><div class="mn" style="font-size:10px">FILA</div><div><b>${esc(o.jogo)}</b><small>${o.tipo === 'saida' ? 'saída' : 'entrada'} ${o.lado === 'lay' ? 'contra' : 'a favor'} @ ${esc(o.preco)} · esperando casar na Betional</small></div><div class="od"><b class="num">…</b></div></div>`).join('') : '') + (!c || !c.liq ? '<div class="empty">Atualize o robô pra ver aqui.</div>' : lq.map(o => `<div class="row"><div class="mn" style="font-size:10px">${o.lado === 'lay' ? 'CONTRA' : 'A FAVOR'}</div><div><b>${esc(o.jogo)}</b><small>${esc(o.sel)} @ ${esc(o.odd)} · $${(+o.stake || 0).toFixed(2)}${o.res ? ' · ' + esc(o.res) : ''}</small></div><div class="od"><b class="num ${o.pl == null ? '' : o.pl >= 0 ? 'w' : 'l'}">${o.pl == null ? '—' : fmt(+o.pl)}</b></div></div>`).join('') || '<div class="empty">Nada liquidado nos últimos 30 dias.</div>');
-  $('btnOn').textContent = d.ligado ? 'PARAR ROBÔ' : 'LIGAR ROBÔ'; $('btnOn').className = 'big' + (d.ligado ? ' stop' : '');
-  for (const [id, k] of [['xResp', 'respMax'], ['xPos', 'abertasMax'], ['xPerda', 'perdaDiaMax']]) if (document.activeElement !== $(id) && !$(id).dataset.sujo) $(id).value = d.cfg[k];
+/* ---------- dados: apostas liquidadas → operações → dias ---------- */
+const plq = o => o.pl != null ? +o.pl : !/won|lost/i.test(o.res || '') ? 0 : /won/i.test(o.res) ? (o.lado === 'lay' ? +o.stake : o.stake * (o.odd - 1)) : (o.lado === 'lay' ? -o.stake * (o.odd - 1) : -o.stake);
+function apostas() {
+  const out = [];
+  const cont = arr => { const m = new Map(); for (const o of arr || []) { if (!o || !o.em) continue; const k = [o.em, o.jogo, o.sel, o.lado, o.odd, o.stake].join('|'); (m.get(k) || m.set(k, []).get(k)).push(o); } return m; };
+  const a = cont(H && H.liq), b = cont(D && D.dados.conta && D.dados.conta.liq);
+  for (const [k, v] of b) if (!a.has(k) || a.get(k).length < v.length) a.set(k, v);
+  for (const v of a.values()) out.push(...v);
+  return out.map(o => ({ ...o, pl: plq(o), dia: diaKey(o.em), t: +new Date(o.em) }));
+}
+function operacoes(ap) {
+  const g = new Map();
+  for (const o of ap) { const k = o.dia + '|' + o.jogo; const x = g.get(k) || g.set(k, { dia: o.dia, jogo: limpaJogo(o.jogo), pl: 0, t: 0, pernas: [] }).get(k); x.pl += o.pl; x.t = Math.max(x.t, o.t); x.pernas.push(o); }
+  return [...g.values()].map(x => ({ ...x, pl: Math.round(x.pl * 100) / 100 })).sort((a, b) => b.t - a.t);
+}
+function porDia(ops) {
+  const m = new Map();
+  for (const o of ops) { const x = m.get(o.dia) || m.set(o.dia, { dia: o.dia, pl: 0, n: 0, g: 0, r: 0, ops: [] }).get(o.dia); x.pl += o.pl; x.n++; o.pl > 0.004 ? x.g++ : o.pl < -0.004 ? x.r++ : 0; x.ops.push(o); }
+  for (const x of m.values()) x.pl = Math.round(x.pl * 100) / 100;
+  return m;
+}
+function noPeriodo(k, p) {
+  const h = hojeK();
+  if (p === 'tudo') return true;
+  if (p === 'mes') return k.slice(0, 7) === h.slice(0, 7);
+  return k > addD(h, -(+p));
+}
+function resumo(ops) {
+  const g = ops.filter(o => o.pl > 0.004), r = ops.filter(o => o.pl < -0.004), tot = ops.reduce((a, o) => a + o.pl, 0);
+  const sg = g.reduce((a, o) => a + o.pl, 0), sr = -r.reduce((a, o) => a + o.pl, 0);
+  // sequências e queda máxima em ordem cronológica
+  const cr = ops.slice().sort((a, b) => a.t - b.t); let pico = 0, acc = 0, dd = 0, sq = 0, maxR = 0, maxG = 0, sg2 = 0;
+  for (const o of cr) { acc += o.pl; pico = Math.max(pico, acc); dd = Math.max(dd, pico - acc); if (o.pl < -0.004) { sq++; sg2 = 0; maxR = Math.max(maxR, sq); } else if (o.pl > 0.004) { sg2++; sq = 0; maxG = Math.max(maxG, sg2); } }
+  return { n: ops.length, g: g.length, r: r.length, z: ops.length - g.length - r.length, tot, sg, sr, mg: g.length ? sg / g.length : null, mr: r.length ? sr / r.length : null,
+    pf: sr ? sg / sr : null, maior: g.length ? Math.max(...g.map(o => o.pl)) : null, pior: r.length ? Math.min(...r.map(o => o.pl)) : null, dd, maxR, maxG, cr };
 }
 
+/* ---------- gráficos SVG ---------- */
+function sparkPath(vals, W, Hh, pad = 4) {
+  if (vals.length < 2) vals = [0, ...vals, ...(vals.length ? [] : [0])];
+  const mn = Math.min(0, ...vals), mx = Math.max(0, ...vals), rg = mx - mn || 1;
+  const pts = vals.map((v, i) => [i / (vals.length - 1) * W, pad + (1 - (v - mn) / rg) * (Hh - 2 * pad)]);
+  return { pts, y0: pad + (1 - (0 - mn) / rg) * (Hh - 2 * pad), mn, mx };
+}
+function desenhaSpark(el, vals) {
+  const { pts, y0 } = sparkPath(vals, 320, 64), up = vals[vals.length - 1] >= 0, c = up ? 'var(--w)' : 'var(--l)';
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  el.innerHTML = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up ? '#3ddc84' : '#ff5d5d'}" stop-opacity=".28"/><stop offset="1" stop-color="${up ? '#3ddc84' : '#ff5d5d'}" stop-opacity="0"/></linearGradient></defs>
+   <line x1="0" x2="320" y1="${y0}" y2="${y0}" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 4"/>
+   <path d="${d} L320 64 L0 64Z" fill="url(#sg)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+   <circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="3.5" fill="${c}"/>`;
+}
+function desenhaEq(el, ops) {
+  const W = 340, Hh = 140, L = 40, B = 18; let acc = 0; const vals = [0, ...ops.map(o => acc += o.pl)];
+  if (vals.length < 2) { el.innerHTML = `<text x="170" y="70" text-anchor="middle">Sem operações no período</text>`; return; }
+  const mn = Math.min(0, ...vals), mx = Math.max(0, ...vals), rg = mx - mn || 1, y = v => 6 + (1 - (v - mn) / rg) * (Hh - B - 12), x = i => L + i / (vals.length - 1) * (W - L - 6);
+  const d = vals.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' '), up = acc >= 0, col = up ? '#3ddc84' : '#ff5d5d';
+  const ticks = [mx, (mx + mn) / 2, mn].map(v => `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.06)"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${fmtK(v)}</text>`).join('');
+  const d0 = ops[0] ? dLabel(ops[0].dia, { day: '2-digit', month: '2-digit' }) : '', d1 = ops[ops.length - 1] ? dLabel(ops[ops.length - 1].dia, { day: '2-digit', month: '2-digit' }) : '';
+  el.innerHTML = `<defs><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".25"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>${ticks}
+   <line x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(255,255,255,.2)" stroke-dasharray="3 4"/>
+   <path d="${d} L${x(vals.length - 1)} ${Hh - B} L${L} ${Hh - B}Z" fill="url(#eg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
+   <text x="${L}" y="${Hh - 3}">${d0}</text><text x="${W}" y="${Hh - 3}" text-anchor="end">${d1}</text>`;
+}
+function desenhaBarras(el, dias) {
+  const W = 340, Hh = 150, L = 36, B = 18, n = dias.length, vals = dias.map(d => d.pl);
+  const mn = Math.min(0, ...vals), mx = Math.max(0, ...vals), rg = mx - mn || 1, y = v => 6 + (1 - (v - mn) / rg) * (Hh - B - 12), bw = (W - L - 4) / n;
+  const ticks = [mx, mn].filter((v, i, a) => i === 0 || v !== a[0]).map(v => `<text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${fmtK(v)}</text>`).join('');
+  const bars = dias.map((d, i) => { if (!d.n) return ''; const y1 = y(Math.max(0, d.pl)), y2 = y(Math.min(0, d.pl)); return `<rect data-dia="${d.dia}" x="${(L + i * bw + bw * .15).toFixed(1)}" y="${y1.toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${Math.max(1.5, y2 - y1).toFixed(1)}" rx="2" fill="${d.pl >= 0 ? '#3ddc84' : '#ff5d5d'}" style="cursor:pointer"/>`; }).join('');
+  el.innerHTML = `${ticks}<line x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(255,255,255,.2)"/>${bars}
+   <text x="${L}" y="${Hh - 3}">${dLabel(dias[0].dia, { day: '2-digit', month: '2-digit' })}</text><text x="${W}" y="${Hh - 3}" text-anchor="end">hoje</text>`;
+}
+function desenhaDonut(el, s) {
+  const tot = s.n || 1, segs = [[s.g, '#3ddc84'], [s.r, '#ff5d5d'], [s.z, '#56645c']], C = 2 * Math.PI * 38; let off = 0;
+  el.innerHTML = `<circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="10"/>` + segs.map(([v, c]) => { const len = v / tot * C, r = `<circle cx="48" cy="48" r="38" fill="none" stroke="${c}" stroke-width="10" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 48 48)"/>`; off += len; return v ? r : ''; }).join('')
+    + `<text x="48" y="50" text-anchor="middle" style="font:800 19px Inter;fill:var(--ink)">${s.n ? Math.round(s.g / s.n * 100) + '%' : '—'}</text><text x="48" y="64" text-anchor="middle" style="font:600 9.5px Inter;fill:var(--mut)">acerto</text>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!D) return;
+  const d = D.dados, idade = (new Date(D.agora) - new Date(D.atualizado)) / 1000, vivo = idade < 90, real = d.modo === 'real';
+  checarFechadas(d);
+  const ap = apostas(), ops = operacoes(ap), dias = porDia(ops), h = hojeK();
+  const somaDias = f => [...dias.values()].filter(x => f(x.dia)).reduce((a, x) => a + x.pl, 0);
+
+  // topo
+  $('sub').textContent = demo ? 'demonstração' : vivo ? 'ao vivo · há ' + (idade < 60 ? Math.round(idade) + 's' : Math.round(idade / 60) + ' min') : 'sem sinal há ' + Math.round(idade / 60) + ' min';
+  const pill = $('pill'); pill.className = 'pill ' + (!d.ligado || !vivo ? 'off' : 'on');
+  $('pillT').textContent = !vivo ? 'SEM SINAL' : !d.ligado ? 'PAUSADO' : real ? 'OPERANDO' : 'SIMULANDO';
+
+  if (aba === 'inicio') renderInicio(d, ops, dias, h, somaDias, vivo, idade);
+  if (aba === 'diario') renderDiario(dias, h);
+  if (aba === 'stats') renderStats(ops);
+  if (aba === 'radar') renderRadar(d);
+  if (aba === 'robo') renderRobo(d, idade, real);
+}
+
+function renderInicio(d, ops, dias, h, somaDias, vivo, idade) {
+  const c = d.conta || {}, hoje = (dias.get(h) || { pl: 0 }).pl, aberto = +c.pnl || 0;
+  $('saldo').textContent = d.saldo == null ? '—' : money(d.saldo);
+  const dh = $('dHoje'); dh.textContent = fmt(hoje) + (d.saldo ? '  ' + (hoje >= 0 ? '+' : '−') + Math.abs(hoje / Math.max(1, d.saldo - hoje) * 100).toFixed(1).replace('.', ',') + '%' : '');
+  dh.className = 'delta num ' + (cls(hoje) || 'z');
+  $('dHojeL').textContent = 'hoje' + (Math.abs(aberto) > .004 ? ' · em aberto ' + fmt(aberto) : '');
+  const seg = (() => { const t = new Date(h + 'T12:00:00Z'), wd = (t.getUTCDay() + 6) % 7; return addD(h, -wd); })();
+  const kS = somaDias(k => k >= seg), kM = somaDias(k => k.slice(0, 7) === h.slice(0, 7));
+  $('kSem').textContent = fmt(kS); $('kSem').className = 'num ' + cls(kS);
+  $('kMes').textContent = fmt(kM); $('kMes').className = 'num ' + cls(kM);
+  const o30 = ops.filter(o => noPeriodo(o.dia, '30')), g30 = o30.filter(o => o.pl > .004).length, f30 = o30.filter(o => Math.abs(o.pl) > .004).length;
+  $('kAc').textContent = f30 ? Math.round(g30 / f30 * 100) + '%' : '—';
+  // spark: acumulado dos últimos 14 dias
+  let acc = 0; const sv = []; for (let i = 13; i >= 0; i--) { acc += (dias.get(addD(h, -i)) || { pl: 0 }).pl; sv.push(acc); }
+  desenhaSpark($('spark'), sv);
+
+  // alertas
+  const al = [];
+  if (!demo && !vivo) al.push(['red', `O robô não manda sinal há ${Math.round(idade / 60)} min. Confira se o servidor está ligado e a aba Ao vivo da Betional aberta.`]);
+  if (d.alerta && d.alerta.titulo) al.push(['red', `<b>${esc(d.alerta.titulo)}</b> ${esc(d.alerta.msg || '')}`]);
+  if (!d.ligado && vivo) al.push(['', 'O robô está pausado. Pra ligar, vá na aba <b>Robô</b>.']);
+  if (d.cfg && d.cfg.perdaDiaMax && hoje <= -d.cfg.perdaDiaMax) al.push(['', `Perda máxima do dia atingida (${money(d.cfg.perdaDiaMax)}). O robô não abre novas entradas hoje.`]);
+  $('alertas').innerHTML = al.map(([k, t]) => `<div class="alerta ${k}"><span>⚠️</span><div>${t}</div></div>`).join('');
+
+  // posições: do robô + manuais na conta
+  const ab = d.abertas || [], idsJogo = new Set(ab.map(p => String(p.jogo).toLowerCase()));
+  const gc = {}; for (const o of (c.pos || [])) { const k = o.jogo + '|' + o.sel + '|' + o.lado; const x = gc[k] || (gc[k] = { ...o, stake: 0, pnl: 0, sp: 0 }); x.stake += +o.stake || 0; x.sp += (+o.stake || 0) * (+o.odd || 0); x.pnl += +o.pnl || 0; }
+  const contaPos = Object.values(gc).map(x => ({ ...x, odd: x.stake ? x.sp / x.stake : x.odd }));
+  const manuais = contaPos.filter(x => !idsJogo.has(limpaJogo(x.jogo).toLowerCase()) && !idsJogo.has(String(x.jogo).toLowerCase()));
+  $('nPos').textContent = ab.length + ' de ' + ((d.cfg && d.cfg.abertasMax) || '—') + ' vagas' + (c.emRisco ? ' · em risco ' + money(+c.emRisco) : '');
+  const cardRobo = p => {
+    const est = p.est, saindo = p.forcar || Date.now() - (pedidos[p.id] || 0) < 60000;
+    return `<div class="card pos"><div class="r1"><span>${esc(p.jogo)}</span><span class="num ${est == null ? '' : cls(est)}">${est == null ? esc(p.placar || '') : fmt(est)}</span></div>
+     <div class="tags"><span class="tag ${p.modo === 'sim' ? 'sim' : 'real'}">${p.modo === 'sim' ? 'SIMULAÇÃO' : 'REAL'}</span><span class="tag">${esc(p.estr)}</span><span class="tag num">@ ${esc(p.preco)}</span><span class="tag num">resp. ${money(+p.resp)}</span>${p.placar ? `<span class="tag num">${esc(p.placar)}</span>` : ''}</div>
+     <div class="prog"><i style="width:${Math.min(100, (p.min || 0) / 90 * 100)}%"></i></div><div class="prow"><span>${p.min ?? '?'}'</span><span>90'</span></div>
+     ${p.id == null ? '' : saindo ? '<div class="msg" style="color:var(--warn)">Saída pedida, o robô está saindo…</div>' : `<button class="btn sm danger" data-sair="${esc(p.id)}">${sairOk === String(p.id) ? 'Toque de novo pra confirmar a saída' : 'Sair agora'}</button>`}</div>`;
+  };
+  const cardConta = x => { const lay = x.lado === 'lay', resp = lay ? x.stake * (x.odd - 1) : x.stake;
+    return `<div class="card pos"><div class="r1"><span>${esc(limpaJogo(x.jogo))}</span><span class="num ${cls(x.pnl)}">${fmt(Math.round(x.pnl * 100) / 100)}</span></div>
+     <div class="tags"><span class="tag" style="color:var(--warn)">FORA DO ROBÔ</span><span class="tag">${lay ? 'Contra' : 'A favor'} ${esc(sel(x.sel))}</span><span class="tag num">@ ${x.odd.toFixed(2)}</span><span class="tag num">resp. ${money(resp)}</span>${x.falta ? `<span class="tag">falta casar ${money(+x.falta)}</span>` : ''}</div></div>`; };
+  const fila = (d.pendentes || []).map(o => `<div class="card pos"><div class="r1"><span>${esc(o.jogo)}</span><span class="m">na fila…</span></div><div class="tags"><span class="tag" style="color:var(--warn)">ESPERANDO CASAR</span><span class="tag">${o.tipo === 'saida' ? 'Saída' : 'Entrada'} ${o.lado === 'lay' ? 'contra' : 'a favor'}</span><span class="tag num">@ ${esc(o.preco)}</span></div></div>`).join('');
+  $('pos').innerHTML = (fila + ab.map(cardRobo).join('') + manuais.map(cardConta).join('')) || '<div class="card empty">Nenhuma posição aberta agora. O robô está procurando jogos no radar.</div>';
+
+  $('ult').innerHTML = ops.slice(0, 6).map(linhaOp).join('') || '<div class="empty">Sem operações liquidadas ainda.</div>';
+}
+const linhaOp = o => `<div class="row"><div class="ic ${cls(o.pl)}">${o.pl > .004 ? 'G' : o.pl < -.004 ? 'R' : '0'}</div><div><b>${esc(o.jogo)}</b><small>${dLabel(o.dia, { day: '2-digit', month: '2-digit' })} · ${new Date(o.t).toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })} · ${o.pernas.length} aposta${o.pernas.length > 1 ? 's' : ''}</small></div><div class="v"><b class="num ${cls(o.pl)}">${fmt(o.pl)}</b></div></div>`;
+
+function renderDiario(dias, h) {
+  mesVer = mesVer || h.slice(0, 7);
+  const [a, m] = mesVer.split('-').map(Number), prim = new Date(Date.UTC(a, m - 1, 1)), nd = new Date(Date.UTC(a, m, 0)).getUTCDate(), off = (prim.getUTCDay() + 6) % 7;
+  $('mNome').textContent = cap(prim.toLocaleDateString('pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' }));
+  const doMes = [...dias.values()].filter(x => x.dia.startsWith(mesVer)), mxAbs = Math.max(1, ...doMes.map(x => Math.abs(x.pl)));
+  let html = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(x => `<div class="wd">${x}</div>`).join('') + '<div class="cd x"></div>'.repeat(off);
+  for (let i = 1; i <= nd; i++) {
+    const k = mesVer + '-' + String(i).padStart(2, '0'), x = dias.get(k), a2 = x ? (0.18 + 0.62 * Math.min(1, Math.abs(x.pl) / mxAbs)).toFixed(2) : 0;
+    html += `<div class="cd ${x ? (x.pl > .004 ? 'w' : x.pl < -.004 ? 'l' : 'z') : ''} ${k === h ? 'hj' : ''}" ${x ? `data-dia="${k}"` : ''} style="--a:${a2}"><span class="dn">${i}</span>${x ? `<span class="dv">${fmtK(x.pl)}</span>` : ''}</div>`;
+  }
+  $('cal').innerHTML = html;
+  const tm = doMes.reduce((s, x) => s + x.pl, 0), gd = doMes.filter(x => x.pl > .004).length;
+  $('mTot').textContent = fmt(tm); $('mTot').className = 'num ' + cls(tm);
+  $('mDias').textContent = doMes.length ? `${gd} dia${gd === 1 ? '' : 's'} verde${gd === 1 ? '' : 's'} de ${doMes.length}` : 'Sem operações no mês';
+  $('mProx').disabled = mesVer >= h.slice(0, 7);
+  const ult = []; for (let i = 29; i >= 0; i--) { const k = addD(h, -i); ult.push(dias.get(k) || { dia: k, pl: 0, n: 0 }); }
+  desenhaBarras($('bars'), ult);
+  const t30 = ult.reduce((s, x) => s + x.pl, 0); $('bTot').innerHTML = `<b class="num ${cls(t30)}">${fmt(t30)}</b>`;
+  const lstAll = [...dias.values()].sort((a, b) => b.dia < a.dia ? -1 : 1), lst = verTodos ? lstAll : lstAll.slice(0, 10);
+  $('maisDias').hidden = verTodos || lstAll.length <= 10;
+  $('dias').innerHTML = lst.map(x => `<div class="row tap" data-dia="${x.dia}"><div class="ic ${cls(x.pl)}">${dLabel(x.dia, { day: '2-digit' })}</div><div><b>${cap(dLabel(x.dia, { weekday: 'long', day: '2-digit', month: 'short' }).replace('.', ''))}</b><small>${x.n} operaç${x.n > 1 ? 'ões' : 'ão'} · ${x.g} green · ${x.r} red</small></div><div class="v"><b class="num ${cls(x.pl)}">${fmt(x.pl)}</b></div></div>`).join('') || '<div class="empty">Sem operações ainda.</div>';
+}
+$('maisDias').onclick = () => { verTodos = true; render(); };
+$('mAnt').onclick = () => { const [a, m] = mesVer.split('-').map(Number), d = new Date(Date.UTC(a, m - 2, 1)); mesVer = d.toISOString().slice(0, 7); render(); };
+$('mProx').onclick = () => { const [a, m] = mesVer.split('-').map(Number), d = new Date(Date.UTC(a, m, 1)); mesVer = d.toISOString().slice(0, 7); render(); };
+
+function abrirDia(k) {
+  const dias = porDia(operacoes(apostas())), x = dias.get(k); if (!x) return;
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="sheet" role="dialog" aria-label="Operações do dia"><div class="grab"></div>
+   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="lbl">${x.n} operaç${x.n > 1 ? 'ões' : 'ão'} · ${x.g} green · ${x.r} red</div><h3>${cap(dLabel(k, { weekday: 'long', day: '2-digit', month: 'long' }))}</h3></div><b class="num ${cls(x.pl)}" style="font-size:22px">${fmt(x.pl)}</b></div>
+   <div class="list" style="margin-top:14px">${x.ops.map(o => `<div style="border-bottom:1px solid var(--ln)">` + linhaOp(o).replace('class="row"', 'class="row" style="border:0"') + `<div style="padding:0 14px 12px 66px;margin-top:-6px">${o.pernas.sort((a, b) => a.t - b.t).map(p => `<div class="m" style="font-size:12px">${p.lado === 'lay' ? 'Contra' : 'A favor'} ${esc(sel(p.sel))} @ ${esc(p.odd)} · ${money(+p.stake)} → <span class="${cls(p.pl)}">${fmt(p.pl)}</span></div>`).join('')}</div></div>`).join('')}</div>
+   <button class="btn full" data-fechar>Fechar</button></div>`;
+  ov.onclick = e => { if (e.target === ov || e.target.closest('[data-fechar]')) ov.remove(); };
+  document.body.appendChild(ov);
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-dia]'); if (t) abrirDia(t.dataset.dia); });
+
+function renderStats(opsAll) {
+  const ops = opsAll.filter(o => noPeriodo(o.dia, per)), s = resumo(ops);
+  $('sTot').textContent = fmt(s.tot); $('sTot').className = 'big num ' + cls(s.tot);
+  $('sSub').textContent = s.n ? `${s.n} operações · ${s.g} green · ${s.r} red` : 'Sem operações no período';
+  desenhaEq($('eq'), s.cr); desenhaDonut($('donut'), s);
+  $('dLeg').innerHTML = `<div><span><i style="background:#3ddc84"></i>Green</span><b class="num">${s.g}</b></div><div><span><i style="background:#ff5d5d"></i>Red</span><b class="num">${s.r}</b></div><div><span><i style="background:#56645c"></i>Zero a zero</span><b class="num">${s.z}</b></div>`;
+  const dd = porDia(ops), dv = [...dd.values()], melhor = dv.length ? dv.reduce((a, b) => b.pl > a.pl ? b : a) : null, piorD = dv.length ? dv.reduce((a, b) => b.pl < a.pl ? b : a) : null;
+  const st = (t, v, sub, c) => `<div class="stat"><span>${t}</span><b class="num ${c || ''}">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  $('grid').innerHTML = [
+    st('Ganho médio', s.mg == null ? '—' : fmt(s.mg), 'por green', 'w'),
+    st('Perda média', s.mr == null ? '—' : fmt(-s.mr), 'por red', 'l'),
+    st('Fator de lucro', s.pf == null ? '—' : s.pf.toFixed(2).replace('.', ','), 'ganhos ÷ perdas (acima de 1 = lucro)'),
+    st('Média por operação', s.n ? fmt(s.tot / s.n) : '—', 'resultado esperado', cls(s.tot)),
+    st('Maior green', s.maior == null ? '—' : fmt(s.maior), '', 'w'),
+    st('Maior red', s.pior == null ? '—' : fmt(s.pior), '', 'l'),
+    st('Melhor dia', melhor ? fmt(melhor.pl) : '—', melhor ? dLabel(melhor.dia) : '', melhor ? cls(melhor.pl) : ''),
+    st('Pior dia', piorD ? fmt(piorD.pl) : '—', piorD ? dLabel(piorD.dia) : '', piorD ? cls(piorD.pl) : ''),
+    st('Queda máxima', s.n ? fmt(-s.dd) : '—', 'do pico ao fundo', s.dd ? 'l' : ''),
+    st('Sequências', s.n ? `${s.maxG} / ${s.maxR}` : '—', 'mais greens / mais reds seguidos'),
+  ].join('');
+  // por estratégia (trades do robô; histórico salvo + atuais)
+  const tr = new Map(); for (const t of [...((H && H.trades) || []), ...((D.dados.trades) || [])]) if (t.status === 'fechada') tr.set([t.dia, t.jogo, t.estr, t.preco, t.modo, t.saida].join('|'), t);
+  const ts = [...tr.values()].filter(t => noPeriodo(kDe(t.dia), per));
+  const tab2 = modo => { const g = new Map(); for (const t of ts.filter(t => (t.modo === 'real') === (modo === 'real'))) { const x = g.get(t.estr) || g.set(t.estr, { n: 0, g: 0, pl: 0 }).get(t.estr); x.n++; x.pl += +t.pl || 0; if ((+t.pl || 0) > .004) x.g++; } return [...g.entries()].sort((a, b) => b[1].pl - a[1].pl); };
+  const linhaE = ([n, x]) => `<div class="row"><div class="ic ${cls(x.pl)}" style="font-size:13px">${x.n}</div><div><b>${esc(n)}</b><small>${x.n} operaç${x.n > 1 ? 'ões' : 'ão'} · ${Math.round(x.g / x.n * 100)}% de acerto</small></div><div class="v"><b class="num ${cls(x.pl)}">${fmt(x.pl)}</b></div></div>`;
+  $('estr').innerHTML = tab2('real').map(linhaE).join('') || '<div class="empty">Sem operações reais do robô no período.</div>';
+  $('estrSim').innerHTML = tab2('sim').map(linhaE).join('') || '<div class="empty">Nada em simulação no período.</div>';
+}
+$('per').onclick = e => { const b = e.target.closest('button'); if (!b) return; per = b.dataset.p; $('per').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+
+function renderRadar(d) {
+  const r = (d.radar || []).slice().sort((a, b) => (b.ok - a.ok) || ((b.min || 0) - (a.min || 0)));
+  $('nOk').textContent = r.length + ' jogos · ' + r.filter(x => x.ok).length + ' na regra';
+  $('radar').innerHTML = r.map(x => `<div class="row rad ${x.ok ? 'ok' : ''}"><div class="ic">${x.min == null ? '—' : x.min + "'"}</div><div><b>${esc(x.jogo)}${x.ok ? '<span class="badge">NA REGRA</span>' : ''}</b><small>${esc(x.placar || 'sem placar')} · ${esc(x.motivo || '')}</small></div><div class="v"><small>Empate</small><b class="num">${x.x == null ? '—' : x.x.toFixed(2)}</b></div></div>`).join('') || '<div class="empty">Nenhum jogo ao vivo no radar agora.</div>';
+}
+
+function renderRobo(d, idade, real) {
+  $('rSt').textContent = d.ligado ? (real ? 'Operando no real' : 'Operando em simulação') : 'Pausado';
+  $('rSt').style.color = d.ligado ? 'var(--w)' : 'var(--warn)';
+  $('rModo').className = 'pill ' + (real ? 'real' : 'sim'); $('rModo').innerHTML = '<i></i>' + (real ? 'REAL' : 'SIMULAÇÃO');
+  $('rStatus').textContent = d.status || '';
+  $('rVer').textContent = d.versao ? 'v' + d.versao : '—'; $('foot').textContent = d.versao ? 'robô v' + d.versao : '';
+  $('rSinal').textContent = idade < 60 ? Math.round(idade) + 's' : Math.round(idade / 60) + ' min';
+  $('rEnt').textContent = d.entradas ?? '—';
+  $('btnOn').textContent = d.ligado ? 'PARAR ROBÔ' : 'LIGAR ROBÔ'; $('btnOn').className = 'cta' + (d.ligado ? ' stop' : '');
+  const cf = d.cfg || {};
+  if ('ltdOn' in cf) {
+    const st = (on, rl) => !on ? 'off' : rl ? 'real' : 'sim';
+    const linha = (nome, desc, k, val, temSim) => `<div class="f" style="display:block"><label>${nome}<small>${desc}</small></label><div class="opt ${temSim ? '' : 'two'}">${(temSim ? ['off', 'sim', 'real'] : ['off', 'real']).map(o => `<button data-e="${k}" data-o="${o}" class="${o === val ? (o === 'real' ? 'on r' : 'on') : ''}">${o === 'off' ? 'Desligada' : o === 'sim' ? 'Simulação' : 'Real'}</button>`).join('')}</div></div>`;
+    $('estrCtl').innerHTML = linha('Lay ao empate', 'contra o empate no começo do jogo, sai no gol', 'ltd', cf.ltdOn ? 'real' : 'off', false)
+      + linha('Favorito pressionando', 'a favor do favorito entre 55 e 75 minutos', 'fav', st(cf.favOn, cf.favReal), true)
+      + linha('Empate no relógio', 'a favor do empate entre 60 e 75 minutos', 'rel', st(cf.relOn, cf.relReal), true)
+      + '<div class="msg">"Real" só aposta de verdade com o robô no modo REAL.</div>';
+  } else $('estrCtl').innerHTML = '<div class="m">Atualize o robô pra controlar as estratégias daqui.</div>';
+  for (const [id, k] of [['xResp', 'respMax'], ['xPos', 'abertasMax'], ['xPerda', 'perdaDiaMax']]) if (document.activeElement !== $(id) && !$(id).dataset.sujo) $(id).value = cf[k] ?? '';
+  $('log').innerHTML = (d.log || []).slice(0, 12).map(l => `<div>${esc(l)}</div>`).join('') || '<div>Sem atividade.</div>';
+}
+
+/* ---------- comandos ---------- */
 async function puxar() {
+  if (demo) { render(); return; }
   try { D = await rpc('rt_ler', { p_chave: conn.c }); if (!D) { $('sub').textContent = 'robô ainda não mandou dados'; return; } render(); }
   catch (e) { $('sub').textContent = 'sem conexão: ' + e.message.slice(0, 60); }
 }
-async function cmd(c, msg) {
-  try { await rpc('rt_cmd', { p_chave: conn.c, p_cmd: c }); $('ctlMsg').textContent = msg; }
-  catch (e) { $('ctlMsg').textContent = 'Não consegui enviar: ' + e.message.slice(0, 80); }
+let histT = 0;
+async function puxarHist() {
+  if (demo) return;
+  try { H = await rpc('rt_hist', { p_chave: conn.c, p_dias: 400 }); histT = Date.now(); render(); } catch (e) { /* sem histórico salvo: usa só os 30 dias do robô */ }
+}
+async function cmd(c, msg, el) {
+  el = el || $('ctlMsg');
+  if (demo) { el.textContent = 'Demonstração: nenhum comando é enviado.'; return; }
+  try { await rpc('rt_cmd', { p_chave: conn.c, p_cmd: c }); el.textContent = msg; }
+  catch (e) { el.textContent = 'Não consegui enviar: ' + e.message.slice(0, 80); }
 }
 let confirma = 0, sairT = 0, vistos = null, somOk = false, actx = null;
 function bip(ok) {
@@ -200,18 +601,20 @@ function bip(ok) {
   } catch (e) {}
 }
 function toast(ok, titulo, sub) {
-  const el = document.createElement('div'); el.className = 'toast ' + (ok ? 'g' : 'r'); el.innerHTML = esc(titulo) + '<small>' + esc(sub) + '</small>';
-  document.body.appendChild(el); setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 500); }, 6000);
+  const el = document.createElement('div'); el.className = 'toast';
+  el.innerHTML = `<div class="ic ${ok ? 'w' : 'l'}">${ok ? 'G' : 'R'}</div><div><b class="num ${ok ? 'w' : 'l'}">${esc(titulo)}</b><small>${esc(sub)}</small></div>`;
+  document.body.appendChild(el); setTimeout(() => { el.style.opacity = 0; el.style.transform = 'translateY(-10px)'; setTimeout(() => el.remove(), 500); }, 6000);
 }
 function checarFechadas(d) {
   const fech = (d.trades || []).filter(t => t.status === 'fechada'), key = t => t.dia + '|' + t.jogo + '|' + t.preco + '|' + t.saida;
   if (!vistos) { vistos = new Set(fech.map(key)); return; }
   for (const t of fech) {
     if (vistos.has(key(t))) continue; vistos.add(key(t));
-    const ok = (t.pl || 0) >= 0, titulo = (ok ? '✅ GREEN ' : '🔻 RED ') + fmt(t.pl || 0), sub = t.jogo + ' · ' + t.estr + (t.modo === 'real' ? '' : ' (simulação)');
+    const ok = (t.pl || 0) >= 0, titulo = (ok ? 'GREEN ' : 'RED ') + fmt(t.pl || 0), sub = t.jogo + ' · ' + t.estr + (t.modo === 'real' ? '' : ' (simulação, sem dinheiro)');
     toast(ok, titulo, sub);
     if (somOk) { bip(ok); try { navigator.vibrate && navigator.vibrate(ok ? [120, 60, 120] : [400]); } catch (e) {} }
     try { if (window.Notification && Notification.permission === 'granted') new Notification(titulo, { body: sub, tag: key(t) }); } catch (e) {}
+    if (t.modo === 'real') setTimeout(puxarHist, 4000);
   }
 }
 $('btnSom').onclick = async () => {
@@ -238,14 +641,47 @@ $('btnOn').onclick = () => {
   cmd({ acao: 'ligar' }, 'LIGAR enviado.');
 };
 ['xResp', 'xPos', 'xPerda'].forEach(id => $(id).oninput = () => $(id).dataset.sujo = 1);
-$('btnCfg').onclick = () => { cmd({ acao: 'cfg', respMax: +$('xResp').value, abertasMax: +$('xPos').value, perdaDiaMax: +$('xPerda').value }, 'Ajustes enviados.'); ['xResp', 'xPos', 'xPerda'].forEach(id => delete $(id).dataset.sujo); };
-$('sair').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+$('btnCfg').onclick = () => { cmd({ acao: 'cfg', respMax: +$('xResp').value, abertasMax: +$('xPos').value, perdaDiaMax: +$('xPerda').value }, 'Limites enviados.', $('cfgMsg')); ['xResp', 'xPos', 'xPerda'].forEach(id => delete $(id).dataset.sujo); };
+$('sair').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.hash = ''; location.reload(); };
 $('salvarSetup').onclick = () => { const v = $('iu').value.trim(); const i = v.indexOf('#'); const q = i >= 0 ? new URLSearchParams(v.slice(i + 1)) : null; conn = q && q.get('u') ? { u: q.get('u'), k: q.get('k'), c: q.get('c') } : { u: v, k: $('ik').value.trim(), c: $('ic').value.trim() }; try { localStorage.setItem(KEY, JSON.stringify(conn)); } catch (e) {} iniciar(); };
+$('verDemo').onclick = () => { location.hash = 'demo'; location.reload(); };
+
+/* ---------- demonstração (dados fictícios, pra mostrar o produto) ---------- */
+function gerarDemo() {
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const times = ['Flamengo x Bahia', 'Porto x Braga', 'Lazio x Torino', 'Ajax x Utrecht', 'Lyon x Nantes', 'Celtic x Hibernian', 'Boca x Lanús', 'Sevilla x Getafe', 'Benfica B x Leixões', 'Galatasaray x Rizespor', 'Brentford x Fulham', 'Monterrey x Toluca'];
+  const liq = [], trades = []; const agora = Date.now();
+  for (let dd = 44; dd >= 0; dd--) {
+    const n = Math.floor(rnd() * 6) + (dd % 7 === 3 ? 0 : 2);
+    for (let j = 0; j < n; j++) {
+      const t = agora - dd * 864e5 - (j + 1) * 36e5 * (dd ? 1.7 : .6), jogo = times[Math.floor(rnd() * times.length)], odd = +(3 + rnd() * 1.6).toFixed(2), stake = +(20 / (odd - 1)).toFixed(2);
+      const g = rnd() < .66, pl = g ? +(2 + rnd() * 9).toFixed(2) : -(6 + rnd() * 10).toFixed(2);
+      const em = new Date(t).toISOString(), em2 = new Date(t + 9e5).toISOString();
+      liq.push({ em, jogo: jogo.replace(' x ', ' v '), sel: 'The Draw', lado: 'lay', odd, stake, res: g ? 'won' : 'lost', pl: g ? stake : -20 });
+      liq.push({ em: em2, jogo: jogo.replace(' x ', ' v '), sel: 'The Draw', lado: 'back', odd: +(odd * (g ? 1.6 : .55)).toFixed(2), stake: 8, res: g ? 'lost' : 'won', pl: +(pl - (g ? stake : -20)).toFixed(2) });
+      const dia = new Date(t).toLocaleDateString('pt-BR', { timeZone: TZ });
+      trades.push({ dia, jogo, estr: 'Lay ao empate', modo: 'real', preco: odd, saida: 1, status: 'fechada', pl });
+      if (rnd() < .3) trades.push({ dia, jogo, estr: rnd() < .5 ? 'Favorito pressionando' : 'Empate no relógio', modo: 'sim', preco: 2.2, saida: 2, status: 'fechada', pl: +((rnd() - .45) * 14).toFixed(2) });
+    }
+  }
+  const saldo = 250 + liq.reduce((a, o) => a + o.pl, 0);
+  D = { agora: new Date().toISOString(), atualizado: new Date(Date.now() - 4000).toISOString(), dados: {
+    ligado: true, modo: 'real', versao: '0.12.9', status: 'lendo 14 jogos ao vivo', saldo: +saldo.toFixed(2), entradas: 4,
+    cfg: { ltdOn: true, favOn: true, relOn: true, favReal: false, relReal: false, respMax: 20, abertasMax: 3, perdaDiaMax: 60 },
+    abertas: [{ id: 1, jogo: 'Feyenoord x Twente', estr: 'Lay ao empate', modo: 'real', preco: 3.7, stake: 7.41, resp: 20, placar: '1x0', min: 38, est: 6.12 }, { id: 2, jogo: 'Napoli x Genoa', estr: 'Lay ao empate', modo: 'real', preco: 3.45, stake: 8.16, resp: 20, placar: '0x0', min: 12, est: -1.3 }],
+    conta: { pos: [], emRisco: 40, pnl: 4.82, liq },
+    radar: [{ jogo: 'Feyenoord x Twente', min: 38, placar: '1x0', x: 4.9, ok: false, motivo: 'posição aberta' }, { jogo: 'Napoli x Genoa', min: 12, placar: '0x0', x: 3.45, ok: false, motivo: 'posição aberta' }, { jogo: 'Rennes x Lens', min: 7, placar: '0x0', x: 3.6, ok: true, motivo: 'entra agora' }, { jogo: 'Hertha x Kiel', min: 51, placar: '1x1', x: 2.4, ok: false, motivo: 'passou do minuto' }, { jogo: 'Basel x Lugano', min: 24, placar: '0x0', x: 3.15, ok: false, motivo: 'odd abaixo de 3,3' }, { jogo: 'Santos x Guarani', min: null, placar: '', x: 3.5, ok: false, motivo: 'não começou' }],
+    log: ['14:02 ENTRADA Napoli x Genoa · lay empate @3.45', '13:41 GREEN +$6,80 Brentford x Fulham', '13:20 ENTRADA Feyenoord x Twente · lay empate @3.70', '12:55 radar: 14 jogos'],
+    trades, entradas: 4 } };
+  H = null;
+}
 
 function iniciar() {
+  if (demo) { gerarDemo(); $('setup').hidden = true; $('app').hidden = false; $('nav').hidden = false; $('ttl').textContent = 'Trader Pro'; render(); setInterval(() => { D.agora = new Date().toISOString(); D.atualizado = new Date(Date.now() - 3000).toISOString(); render(); }, 5000); return; }
   if (!conn || !conn.u || !conn.k || !conn.c) { $('setup').hidden = false; $('sub').textContent = 'não conectado'; return; }
   $('setup').hidden = true; $('app').hidden = false; $('nav').hidden = false;
-  puxar(); setInterval(puxar, 5000);
+  puxar(); puxarHist(); setInterval(puxar, 5000); setInterval(puxarHist, 120000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { puxar(); if (Date.now() - histT > 30000) puxarHist(); } });
 }
 iniciar();
 }
