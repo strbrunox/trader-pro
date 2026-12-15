@@ -166,6 +166,7 @@ nav button.a{color:var(--ink)}nav button.a svg{color:var(--brand)}
 .setup label{display:block;font-size:13px;color:var(--ink2);margin-top:12px}
 .setup input{width:100%;height:50px;border-radius:14px;border:1px solid var(--ln2);background:var(--s1);color:var(--ink);font:15px Inter;padding:0 14px;margin-top:6px}
 .temas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.temas button{height:64px;border-radius:13px;border:1px solid var(--ln);background:var(--s2);color:var(--ink2);font:600 12px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}.temas i{width:22px;height:22px;border-radius:50%;background:linear-gradient(140deg,var(--c1),var(--c2))}.temas button.on{border-color:var(--brand);color:var(--ink)}
+.shot img{display:block;width:100%;border-radius:10px;border:1px solid var(--ln);cursor:zoom-in}.zoom{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;overflow:auto}.zoom img{width:auto;max-width:none;height:100vh}
 .foot{text-align:center;color:var(--mut);font-size:11.5px;margin:26px 0 6px}
 </style></head>
 <body>
@@ -277,8 +278,9 @@ nav button.a{color:var(--ink)}nav button.a svg{color:var(--brand)}
    <button data-srv="recarregar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></svg><span>Recarregar página</span><small>F5 na Betional</small></button>
    <button data-srv="reiniciar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1011.4 0"/></svg><span>Reiniciar robô</span><small>reinicia a extensão</small></button>
    <button data-srv="atualizar" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg><span>Atualizar robô</span><small>automático</small></button>
-   <button data-srv="print" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/></svg><span>Print da tela</span><small>em breve</small></button>
+   <button data-srv="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.5"/></svg><span>Print agora</span><small>tela da Betional</small></button>
   </div>
+  <div class="card shot" style="margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div class="lbl">Tela do servidor</div><span class="lbl" id="prEm">—</span></div><div id="prBox" class="empty" style="padding:28px 10px">Aguardando o primeiro print…</div></div>
   <div class="msg" id="srvMsg">Versão nova do robô é instalada sozinha pelo vigia, quando não tem ordem no meio.</div>
 
   <div class="h"><b>Aparência</b></div>
@@ -452,7 +454,7 @@ function render() {
   if (aba === 'diario') renderDiario(dias, h);
   if (aba === 'stats') renderStats(ops);
   if (aba === 'radar') renderRadar(d);
-  if (aba === 'robo') { renderRobo(d, idade, real); renderServ(d); }
+  if (aba === 'robo') { renderRobo(d, idade, real); renderServ(d); renderPrint(); if (Date.now() - prT > 60000) { prT = Date.now(); puxarPrint(); } }
 }
 
 function renderInicio(d, ops, dias, h, somaDias, vivo, idade) {
@@ -626,8 +628,28 @@ function renderServ(d) {
     b.querySelector('span').textContent = conf ? 'Toque de novo' : b.dataset.srv === 'recarregar' ? 'Recarregar página' : 'Reiniciar robô';
   }
 }
+let PR = null, prT = 0;
+async function puxarPrint() {
+  if (demo || aba !== 'robo') return;
+  try { PR = await rpc('rt_print_get', { p_chave: conn.c }); prT = Date.now(); renderPrint(); } catch (e) {}
+}
+function renderPrint() {
+  const err = D && D.dados && D.dados.printErro;
+  if (!PR || !PR.img) { $('prEm').textContent = ''; $('prBox').className = 'empty'; $('prBox').textContent = err ? 'Print falhou: ' + err : 'Aguardando o primeiro print…'; return; }
+  const id = (Date.now() - new Date(PR.em)) / 1000;
+  $('prEm').textContent = (id < 60 ? 'agora' : 'há ' + Math.round(id / 60) + ' min') + (err ? ' · último falhou' : '');
+  $('prBox').className = '';
+  const img = $('prBox').querySelector('img');
+  if (!img || img.dataset.em !== PR.em) $('prBox').innerHTML = `<img alt="Print da tela da Betional no servidor" data-em="${esc(PR.em)}" src="${esc(PR.img)}">`;
+}
+$('prBox').onclick = () => { const i = $('prBox').querySelector('img'); if (!i) return; const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${i.src}" alt="Print ampliado">`; z.onclick = () => z.remove(); document.body.appendChild(z); };
 $('srv').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled || !D) return;
+  if (b.dataset.srv === 'print') {
+    cmd({ acao: 'print' }, 'Pedido de print enviado. A imagem aparece aqui em uns 15 segundos.', $('srvMsg'));
+    b.disabled = true; setTimeout(() => { b.disabled = false; }, 20000);
+    [10000, 18000, 30000].forEach(t => setTimeout(puxarPrint, t)); return;
+  }
   const k = b.dataset.srv, abertas = (D.dados.abertas || []).filter(p => p.modo !== 'sim').length;
   if (srvConf !== k || Date.now() - srvT > 5000) {
     srvConf = k; srvT = Date.now(); render();
@@ -729,7 +751,7 @@ function gerarDemo() {
 }
 
 function iniciar() {
-  if (demo) { gerarDemo(); puxarServ(); $('setup').hidden = true; $('app').hidden = false; $('nav').hidden = false; $('ttl').textContent = 'Trader Pro'; render(); setInterval(() => { D.agora = new Date().toISOString(); D.atualizado = new Date(Date.now() - 3000).toISOString(); render(); }, 5000); return; }
+  if (demo) { gerarDemo(); puxarServ(); PR = { img: 'icon-512.png', em: new Date(Date.now() - 120000).toISOString() }; $('setup').hidden = true; $('app').hidden = false; $('nav').hidden = false; $('ttl').textContent = 'Trader Pro'; render(); setInterval(() => { D.agora = new Date().toISOString(); D.atualizado = new Date(Date.now() - 3000).toISOString(); render(); }, 5000); return; }
   if (!conn || !conn.u || !conn.k || !conn.c) { $('setup').hidden = false; $('sub').textContent = 'não conectado'; return; }
   $('setup').hidden = true; $('app').hidden = false; $('nav').hidden = false;
   puxar(); puxarHist(); puxarServ(); setInterval(puxar, 5000); setInterval(puxarHist, 120000); setInterval(puxarServ, 30000);
