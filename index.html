@@ -167,6 +167,10 @@ nav button.a{color:var(--ink)}nav button.a svg{color:var(--brand)}
 .setup input{width:100%;height:50px;border-radius:14px;border:1px solid var(--ln2);background:var(--s1);color:var(--ink);font:15px Inter;padding:0 14px;margin-top:6px}
 .temas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.temas button{height:64px;border-radius:13px;border:1px solid var(--ln);background:var(--s2);color:var(--ink2);font:600 12px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}.temas i{width:22px;height:22px;border-radius:50%;background:linear-gradient(140deg,var(--c1),var(--c2))}.temas button.on{border-color:var(--brand);color:var(--ink)}
 .shot img{display:block;width:100%;border-radius:10px;border:1px solid var(--ln);cursor:zoom-in}.zoom{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;overflow:auto}.zoom img{width:auto;max-width:none;height:100vh}
+.est{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
+.est.aberto{background:rgba(var(--glow),.16);color:var(--brand)}.est.pressao{background:rgba(255,182,72,.14);color:var(--warn)}.est.travado{background:rgba(255,255,255,.07);color:var(--ink2)}
+.rad b,.rad small,#ppList small{white-space:normal}
+.rad .mk{font-size:12px;color:var(--ink2);margin-top:2px}
 .foot{text-align:center;color:var(--mut);font-size:11.5px;margin:26px 0 6px}
 </style></head>
 <body>
@@ -209,7 +213,8 @@ nav button.a{color:var(--ink)}nav button.a svg{color:var(--brand)}
 
  <!-- DIÁRIO -->
  <section data-v="diario" hidden>
-  <div class="h" style="margin-top:12px"><b>Resultado por dia</b><span>pela conta Betional</span></div>
+  <div class="seg" id="origD" style="margin-top:12px"><button data-o="tudo">Conta toda</button><button data-o="robo">Só robô</button><button data-o="manual">Manual</button></div>
+  <div class="h"><b>Resultado por dia</b><span id="origL">pela conta Betional</span></div>
   <div class="card">
    <div class="cal-h"><button id="mAnt" aria-label="Mês anterior">‹</button><b id="mNome">—</b><button id="mProx" aria-label="Próximo mês">›</button></div>
    <div class="cal" id="cal"></div>
@@ -224,7 +229,8 @@ nav button.a{color:var(--ink)}nav button.a svg{color:var(--brand)}
 
  <!-- ESTATÍSTICAS -->
  <section data-v="stats" hidden>
-  <div style="margin-top:12px" class="seg" id="per"><button data-p="7">7 dias</button><button data-p="30" class="on">30 dias</button><button data-p="mes">Mês</button><button data-p="tudo">Tudo</button></div>
+  <div class="seg" id="origS" style="margin-top:12px"><button data-o="tudo">Conta toda</button><button data-o="robo">Só robô</button><button data-o="manual">Manual</button></div>
+  <div style="margin-top:8px" class="seg" id="per"><button data-p="7">7 dias</button><button data-p="30" class="on">30 dias</button><button data-p="mes">Mês</button><button data-p="tudo">Tudo</button></div>
   <div class="card" style="margin-top:10px">
    <div class="lbl">Lucro no período</div>
    <div class="big num" id="sTot">—</div>
@@ -242,9 +248,19 @@ nav button.a{color:var(--ink)}nav button.a svg{color:var(--brand)}
 
  <!-- RADAR -->
  <section data-v="radar" hidden>
-  <div class="h" style="margin-top:12px"><b>Jogos ao vivo no radar</b><span id="nOk"></span></div>
-  <div class="list" id="radar"></div>
-  <p class="m" style="font-size:12px;margin:10px 4px">Verde = jogo dentro da regra de entrada. O robô entra sozinho se houver vaga e o modo permitir.</p>
+  <div class="seg" id="radSeg" style="margin-top:12px"><button data-r="vivo" class="on">Ao vivo</button><button data-r="papel">Trader no papel</button></div>
+  <div id="radVivo">
+   <div class="h"><b>Jogos ao vivo</b><span id="nOk"></span></div>
+   <div class="list" id="radar"></div>
+   <p class="m" style="font-size:12px;margin:10px 4px">A leitura vem das estatísticas ao vivo (chutes no alvo, ataques perigosos, xG e pressão dos últimos 10 minutos). <b style="color:var(--ink2)">NA REGRA</b> = jogo dentro da regra do Lay ao empate.</p>
+  </div>
+  <div id="radPapel" hidden>
+   <div class="card" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><div class="lbl">Resultado no papel</div><span class="tag sim">SEM DINHEIRO</span></div>
+    <div class="big num" id="ppTot">—</div><div class="lbl" id="ppSub">—</div></div>
+   <div class="h"><b>Por mercado</b></div><div class="list" id="ppMerc"></div>
+   <div class="h"><b>Operações no papel</b><span id="ppN"></span></div><div class="list" id="ppList"></div>
+   <p class="m" style="font-size:12px;margin:10px 4px">O trader lê o jogo e escolhe o mercado, mas aqui nada é apostado de verdade. Serve pra medir se a leitura dá lucro antes de pôr dinheiro.</p>
+  </div>
  </section>
 
  <!-- ROBÔ -->
@@ -367,13 +383,17 @@ function apostas() {
   const a = cont(H && H.liq), b = cont(D && D.dados.conta && D.dados.conta.liq);
   for (const [k, v] of b) if (!a.has(k) || a.get(k).length < v.length) a.set(k, v);
   for (const v of a.values()) out.push(...v);
-  return out.map(o => ({ ...o, pl: plq(o), dia: diaKey(o.em), t: +new Date(o.em) }));
+  const rm = (D && D.dados.cfg && +D.dados.cfg.respMax) || 20, risco = o => o.lado === 'lay' ? o.stake * Math.max(0, o.odd - 1) : +o.stake;
+  return out.map(o => ({ ...o, pl: plq(o), dia: diaKey(o.em), t: +new Date(o.em), origem: o.origem || (risco(o) > Math.max(2.5 * rm, 60) ? 'manual' : 'robo') }));
 }
 function operacoes(ap) {
   const g = new Map();
-  for (const o of ap) { const k = o.dia + '|' + o.jogo; const x = g.get(k) || g.set(k, { dia: o.dia, jogo: limpaJogo(o.jogo), pl: 0, t: 0, pernas: [] }).get(k); x.pl += o.pl; x.t = Math.max(x.t, o.t); x.pernas.push(o); }
+  for (const o of ap) { const k = o.dia + '|' + o.jogo; const x = g.get(k) || g.set(k, { dia: o.dia, jogo: limpaJogo(o.jogo), pl: 0, t: 0, pernas: [] }).get(k); x.pl += o.pl; x.t = Math.max(x.t, o.t); x.pernas.push(o); if (o.origem === 'manual') x.manual = true; }
   return [...g.values()].map(x => ({ ...x, pl: Math.round(x.pl * 100) / 100 })).sort((a, b) => b.t - a.t);
 }
+let orig = 'tudo'; try { orig = localStorage.getItem('traderpro-orig') || 'tudo'; } catch (e) {}
+const filtra = ops => orig === 'tudo' ? ops : ops.filter(o => orig === 'manual' ? o.manual : !o.manual);
+function segOrig(id) { $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.o === orig)); }
 function porDia(ops) {
   const m = new Map();
   for (const o of ops) { const x = m.get(o.dia) || m.set(o.dia, { dia: o.dia, pl: 0, n: 0, g: 0, r: 0, ops: [] }).get(o.dia); x.pl += o.pl; x.n++; o.pl > 0.004 ? x.g++ : o.pl < -0.004 ? x.r++ : 0; x.ops.push(o); }
@@ -424,10 +444,13 @@ function desenhaEq(el, ops) {
    <text x="${L}" y="${Hh - 3}">${d0}</text><text x="${W}" y="${Hh - 3}" text-anchor="end">${d1}</text>`;
 }
 function desenhaBarras(el, dias) {
-  const W = 340, Hh = 150, L = 36, B = 18, n = dias.length, vals = dias.map(d => d.pl);
+  const W = 340, Hh = 150, L = 36, B = 18, n = dias.length;
+  // um dia fora da curva (ex.: aposta manual grande) achataria o resto: corta a barra e escreve o valor nela
+  const abs = dias.filter(d => d.n).map(d => Math.abs(d.pl)).sort((a, b) => b - a), teto = abs.length > 1 && abs[0] > 4 * abs[1] ? Math.max(abs[1] * 1.6, 1) : Infinity;
+  const clip = v => Math.max(-teto, Math.min(teto, v)), vals = dias.map(d => clip(d.pl));
   const mn = Math.min(0, ...vals), mx = Math.max(0, ...vals), rg = mx - mn || 1, y = v => 6 + (1 - (v - mn) / rg) * (Hh - B - 12), bw = (W - L - 4) / n;
   const ticks = [mx, mn].filter((v, i, a) => i === 0 || v !== a[0]).map(v => `<text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${fmtK(v)}</text>`).join('');
-  const bars = dias.map((d, i) => { if (!d.n) return ''; const y1 = y(Math.max(0, d.pl)), y2 = y(Math.min(0, d.pl)); return `<rect data-dia="${d.dia}" x="${(L + i * bw + bw * .15).toFixed(1)}" y="${y1.toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${Math.max(1.5, y2 - y1).toFixed(1)}" rx="2" fill="${d.pl >= 0 ? '#3ddc84' : '#ff5d5d'}" style="cursor:pointer"/>`; }).join('');
+  const bars = dias.map((d, i) => { if (!d.n) return ''; const v = clip(d.pl), y1 = y(Math.max(0, v)), y2 = y(Math.min(0, v)), cx = L + i * bw + bw / 2; return (v !== d.pl ? `<text x="${(cx + (i > n / 2 ? -bw * .7 : bw * .7)).toFixed(1)}" y="${((y1 + y2) / 2 + 3).toFixed(1)}" text-anchor="${i > n / 2 ? 'end' : 'start'}" style="fill:var(--ink2);font-weight:700">${fmtK(d.pl)} ✂</text>` : '') + `<rect data-dia="${d.dia}" x="${(L + i * bw + bw * .15).toFixed(1)}" y="${y1.toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${Math.max(1.5, y2 - y1).toFixed(1)}" rx="2" fill="${d.pl >= 0 ? '#3ddc84' : '#ff5d5d'}" style="cursor:pointer"/>`; }).join('');
   el.innerHTML = `${ticks}<line x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(255,255,255,.2)"/>${bars}
    <text x="${L}" y="${Hh - 3}">${dLabel(dias[0].dia, { day: '2-digit', month: '2-digit' })}</text><text x="${W}" y="${Hh - 3}" text-anchor="end">hoje</text>`;
 }
@@ -451,8 +474,8 @@ function render() {
   $('pillT').textContent = !vivo ? 'SEM SINAL' : !d.ligado ? 'PAUSADO' : real ? 'OPERANDO' : 'SIMULANDO';
 
   if (aba === 'inicio') renderInicio(d, ops, dias, h, somaDias, vivo, idade);
-  if (aba === 'diario') renderDiario(dias, h);
-  if (aba === 'stats') renderStats(ops);
+  if (aba === 'diario') { segOrig('origD'); renderDiario(porDia(filtra(ops)), h); }
+  if (aba === 'stats') { segOrig('origS'); renderStats(filtra(ops)); }
   if (aba === 'radar') renderRadar(d);
   if (aba === 'robo') { renderRobo(d, idade, real); renderServ(d); renderPrint(); if (Date.now() - prT > 60000) { prT = Date.now(); puxarPrint(); } }
 }
@@ -502,9 +525,10 @@ function renderInicio(d, ops, dias, h, somaDias, vivo, idade) {
 
   $('ult').innerHTML = ops.slice(0, 6).map(linhaOp).join('') || '<div class="empty">Sem operações liquidadas ainda.</div>';
 }
-const linhaOp = o => `<div class="row"><div class="ic ${cls(o.pl)}">${o.pl > .004 ? 'G' : o.pl < -.004 ? 'R' : '0'}</div><div><b>${esc(o.jogo)}</b><small>${dLabel(o.dia, { day: '2-digit', month: '2-digit' })} · ${new Date(o.t).toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })} · ${o.pernas.length} aposta${o.pernas.length > 1 ? 's' : ''}</small></div><div class="v"><b class="num ${cls(o.pl)}">${fmt(o.pl)}</b></div></div>`;
+const linhaOp = o => `<div class="row"><div class="ic ${cls(o.pl)}">${o.pl > .004 ? 'G' : o.pl < -.004 ? 'R' : '0'}</div><div><b>${esc(o.jogo)}</b><small>${dLabel(o.dia, { day: '2-digit', month: '2-digit' })} · ${new Date(o.t).toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })} · ${o.pernas.length} aposta${o.pernas.length > 1 ? 's' : ''}${o.manual ? ' · <span style="color:var(--warn);font-weight:700">MANUAL</span>' : ''}</small></div><div class="v"><b class="num ${cls(o.pl)}">${fmt(o.pl)}</b></div></div>`;
 
 function renderDiario(dias, h) {
+  $('origL').textContent = orig === 'tudo' ? 'pela conta Betional' : orig === 'robo' ? 'só operações do robô' : 'só apostas manuais';
   mesVer = mesVer || h.slice(0, 7);
   const [a, m] = mesVer.split('-').map(Number), prim = new Date(Date.UTC(a, m - 1, 1)), nd = new Date(Date.UTC(a, m, 0)).getUTCDate(), off = (prim.getUTCDay() + 6) % 7;
   $('mNome').textContent = cap(prim.toLocaleDateString('pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' }));
@@ -531,7 +555,7 @@ $('mAnt').onclick = () => { const [a, m] = mesVer.split('-').map(Number), d = ne
 $('mProx').onclick = () => { const [a, m] = mesVer.split('-').map(Number), d = new Date(Date.UTC(a, m, 1)); mesVer = d.toISOString().slice(0, 7); render(); };
 
 function abrirDia(k) {
-  const dias = porDia(operacoes(apostas())), x = dias.get(k); if (!x) return;
+  const dias = porDia(filtra(operacoes(apostas()))), x = dias.get(k); if (!x) return;
   const ov = document.createElement('div'); ov.className = 'ov';
   ov.innerHTML = `<div class="sheet" role="dialog" aria-label="Operações do dia"><div class="grab"></div>
    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="lbl">${x.n} operaç${x.n > 1 ? 'ões' : 'ão'} · ${x.g} green · ${x.r} red</div><h3>${cap(dLabel(k, { weekday: 'long', day: '2-digit', month: 'long' }))}</h3></div><b class="num ${cls(x.pl)}" style="font-size:22px">${fmt(x.pl)}</b></div>
@@ -570,12 +594,34 @@ function renderStats(opsAll) {
   $('estr').innerHTML = tab2('real').map(linhaE).join('') || '<div class="empty">Sem operações reais do robô no período.</div>';
   $('estrSim').innerHTML = tab2('sim').map(linhaE).join('') || '<div class="empty">Nada em simulação no período.</div>';
 }
+['origD', 'origS'].forEach(id => $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; orig = b.dataset.o; try { localStorage.setItem('traderpro-orig', orig); } catch (er) {} render(); });
 $('per').onclick = e => { const b = e.target.closest('button'); if (!b) return; per = b.dataset.p; $('per').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); };
 
+let radAba = 'vivo';
+$('radSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; radAba = b.dataset.r; $('radSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+const TIPOS = { ltd: 'Contra o empate', over: 'Over gols', under: 'Under gols', pressao: 'Pressão (a favor do time)', btts: 'Ambas marcam' };
+const ESTADOS = { aberto: 'ABERTO', pressao: 'PRESSÃO', travado: 'TRAVADO' };
 function renderRadar(d) {
-  const r = (d.radar || []).slice().sort((a, b) => (b.ok - a.ok) || ((b.min || 0) - (a.min || 0)));
-  $('nOk').textContent = r.length + ' jogos · ' + r.filter(x => x.ok).length + ' na regra';
-  $('radar').innerHTML = r.map(x => `<div class="row rad ${x.ok ? 'ok' : ''}"><div class="ic">${x.min == null ? '—' : x.min + "'"}</div><div><b>${esc(x.jogo)}${x.ok ? '<span class="badge">NA REGRA</span>' : ''}</b><small>${esc(x.placar || 'sem placar')} · ${esc(x.motivo || '')}</small></div><div class="v"><small>Empate</small><b class="num">${x.x == null ? '—' : x.x.toFixed(2)}</b></div></div>`).join('') || '<div class="empty">Nenhum jogo ao vivo no radar agora.</div>';
+  $('radVivo').hidden = radAba !== 'vivo'; $('radPapel').hidden = radAba !== 'papel';
+  if (radAba === 'papel') return renderPapel(d);
+  const r = (d.radar || []).slice().sort((a, b) => (b.ok - a.ok) || ((b.ler && ESTADOS[b.ler.estado] ? 1 : 0) - (a.ler && ESTADOS[a.ler.estado] ? 1 : 0)) || ((b.min || 0) - (a.min || 0)));
+  const lidos = r.filter(x => x.ler && ESTADOS[x.ler.estado]).length;
+  $('nOk').textContent = r.length + ' jogos' + (lidos ? ' · ' + lidos + ' com leitura' : '') + ' · ' + r.filter(x => x.ok).length + ' na regra';
+  $('radar').innerHTML = r.map(x => { const L = x.ler || null, st = L && ESTADOS[L.estado];
+    const nums = L ? [L.alvo != null ? L.alvo + ' no alvo' : '', L.perigo != null ? L.perigo + ' perigosos' : '', L.xg != null ? 'xG ' + (+L.xg).toFixed(2).replace('.', ',') : '', Array.isArray(L.p10) ? 'pressão ' + L.p10[0] + '×' + L.p10[1] + '%' : ''].filter(Boolean).join(' · ') : '';
+    return `<div class="row rad ${x.ok ? 'ok' : ''}"><div class="ic">${x.min == null ? '—' : x.min + "'"}</div><div><b>${esc(x.jogo)}${st ? `<span class="est ${esc(L.estado)}">${st}</span>` : ''}${x.ok ? '<span class="badge">NA REGRA</span>' : ''}</b><small>${esc(x.placar || 'sem placar')}${nums ? ' · ' + esc(nums) : ' · ' + esc(x.motivo || '')}</small>${L && L.merc ? `<div class="mk">Escolheria: <b style="display:inline;color:var(--ink)">${esc(L.merc)}</b></div>` : ''}</div><div class="v"><small>Empate</small><b class="num">${x.x == null ? '—' : x.x.toFixed(2)}</b></div></div>`; }).join('') || '<div class="empty">Nenhum jogo ao vivo agora.</div>';
+}
+function renderPapel(d) {
+  const m = new Map(); for (const n of [...((H && H.leitor) || []), ...(d.leitor || [])]) if (n && n.id != null) m.set(String(n.id), n);
+  const ops = [...m.values()].sort((a, b) => (a.status === 'aberta' ? 0 : 1) - (b.status === 'aberta' ? 0 : 1) || b.id - a.id);
+  const fe = ops.filter(n => n.status === 'fechada' && n.pl != null), tot = fe.reduce((a, n) => a + n.pl, 0), g = fe.filter(n => n.pl > .004).length, rr = fe.filter(n => n.pl < -.004).length;
+  $('ppTot').textContent = fe.length ? fmt(tot) : '—'; $('ppTot').className = 'big num ' + cls(tot);
+  $('ppSub').textContent = fe.length ? `${fe.length} fechadas · ${g} green · ${rr} red · ${fe.length ? Math.round(g / fe.length * 100) : 0}% de acerto · stake de teste ~$10` : 'Nenhuma operação fechada ainda';
+  const pm = new Map(); for (const n of fe) { const x = pm.get(n.tipo) || pm.set(n.tipo, { n: 0, g: 0, pl: 0 }).get(n.tipo); x.n++; x.pl += n.pl; if (n.pl > .004) x.g++; }
+  $('ppMerc').innerHTML = [...pm.entries()].sort((a, b) => b[1].pl - a[1].pl).map(([t, x]) => `<div class="row"><div class="ic ${cls(x.pl)}" style="font-size:13px">${x.n}</div><div><b>${esc(TIPOS[t] || t)}</b><small>${x.n} operaç${x.n > 1 ? 'ões' : 'ão'} · ${Math.round(x.g / x.n * 100)}% de acerto</small></div><div class="v"><b class="num ${cls(x.pl)}">${fmt(x.pl)}</b></div></div>`).join('') || '<div class="empty">Sem resultado ainda.</div>';
+  $('ppN').textContent = ops.filter(n => n.status === 'aberta').length + ' aberta(s)';
+  $('ppList').innerHTML = ops.slice(0, 40).map(n => { const ab = n.status === 'aberta', merc = n.desc || (n.tipo === 'ltd' ? 'contra o empate' : TIPOS[n.tipo] || n.tipo);
+    return `<div class="row"><div class="ic ${ab ? '' : cls(n.pl)}">${ab ? (n.min != null ? n.min + "'" : '…') : n.pl > .004 ? 'G' : n.pl < -.004 ? 'R' : '0'}</div><div><b>${esc(n.jogo)}</b><small>${esc(merc)} @ ${esc(n.preco)} · ${esc(n.placar || '')} aos ${esc(n.min)}'${ab ? '' : ' · ' + esc(n.motivoSaida || '')}</small><small style="white-space:normal">${esc(n.motivo || '')}</small></div><div class="v"><b class="num ${ab ? '' : cls(n.pl)}">${ab ? 'aberta' : fmt(n.pl)}</b>${n.dia ? `<small>${esc(String(n.dia).slice(0, 5))}</small>` : ''}</div></div>`; }).join('') || '<div class="empty">O trader ainda não fez nenhuma operação no papel.</div>';
 }
 
 function renderRobo(d, idade, real) {
@@ -744,7 +790,11 @@ function gerarDemo() {
     cfg: { ltdOn: true, favOn: true, relOn: true, favReal: false, relReal: false, respMax: 20, abertasMax: 3, perdaDiaMax: 60 },
     abertas: [{ id: 1, jogo: 'Feyenoord x Twente', estr: 'Lay ao empate', modo: 'real', preco: 3.7, stake: 7.41, resp: 20, placar: '1x0', min: 38, est: 6.12 }, { id: 2, jogo: 'Napoli x Genoa', estr: 'Lay ao empate', modo: 'real', preco: 3.45, stake: 8.16, resp: 20, placar: '0x0', min: 12, est: -1.3 }],
     conta: { pos: [], emRisco: 40, pnl: 4.82, liq },
-    radar: [{ jogo: 'Feyenoord x Twente', min: 38, placar: '1x0', x: 4.9, ok: false, motivo: 'posição aberta' }, { jogo: 'Napoli x Genoa', min: 12, placar: '0x0', x: 3.45, ok: false, motivo: 'posição aberta' }, { jogo: 'Rennes x Lens', min: 7, placar: '0x0', x: 3.6, ok: true, motivo: 'entra agora' }, { jogo: 'Hertha x Kiel', min: 51, placar: '1x1', x: 2.4, ok: false, motivo: 'passou do minuto' }, { jogo: 'Basel x Lugano', min: 24, placar: '0x0', x: 3.15, ok: false, motivo: 'odd abaixo de 3,3' }, { jogo: 'Santos x Guarani', min: null, placar: '', x: 3.5, ok: false, motivo: 'não começou' }],
+    radar: [{ jogo: 'Feyenoord x Twente', min: 38, placar: '1x0', x: 4.9, ok: false, motivo: 'posição aberta', ler: { estado: 'pressao', alvo: 7, perigo: 44, xg: 1.21, p10: [22, 78], lado: 2, merc: 'A favor do Twente @3.10' } }, { jogo: 'Napoli x Genoa', min: 12, placar: '0x0', x: 3.45, ok: false, motivo: 'posição aberta' }, { jogo: 'Rennes x Lens', min: 31, placar: '0x0', x: 3.6, ok: true, motivo: 'entra agora', ler: { estado: 'aberto', alvo: 6, perigo: 49, xg: 1.32, p10: [55, 45], merc: 'Over 1.5 @2.10' } }, { jogo: 'Hertha x Kiel', min: 51, placar: '1x1', x: 2.4, ok: false, motivo: 'passou do minuto' }, { jogo: 'Basel x Lugano', min: 54, placar: '0x0', x: 2.45, ok: false, motivo: 'passou do minuto', ler: { estado: 'travado', alvo: 1, perigo: 30, xg: 0.31, p10: [50, 50], merc: 'Under 0.5 @2.30' } }, { jogo: 'Santos x Guarani', min: null, placar: '', x: 3.5, ok: false, motivo: 'não começou' }],
+    leitor: [{ id: Date.now() - 6e5, dia: new Date().toLocaleDateString('pt-BR'), jogo: 'Rennes x Lens', tipo: 'over', desc: 'back Over 1.5', preco: 2.1, min: 31, placar: '0x0', motivo: 'jogo aberto: 6 no alvo, ritmo 1.6/min, xG 1.32', status: 'aberta' },
+      { id: Date.now() - 4e6, dia: new Date().toLocaleDateString('pt-BR'), jogo: 'Basel x Lugano', tipo: 'ltd', preco: 3.3, min: 24, placar: '0x0', motivo: 'jogo aberto: 5 no alvo, 33 at. perigosos (1.4/min), xG 1.05', status: 'fechada', saida: 1.9, pl: 5.92, motivoSaida: 'gol' },
+      { id: Date.now() - 9e6, dia: new Date().toLocaleDateString('pt-BR'), jogo: 'Hertha x Kiel', tipo: 'pressao', sel: 0, preco: 2.6, min: 62, placar: '1x1', motivo: "domina: pressão 10' 78%, no alvo 7x2, perigosos 41x20", status: 'fechada', saida: 3.4, pl: -2.35, motivoSaida: "stop 85'" },
+      { id: Date.now() - 1.2e7, dia: new Date().toLocaleDateString('pt-BR'), jogo: 'Lyon x Nantes', tipo: 'under', desc: 'back Under 2.5', preco: 1.7, min: 44, placar: '1x0', motivo: 'jogo travado: 2 no alvo, ritmo 0.6/min, xG 0.48', status: 'fechada', saida: 1.15, pl: 4.6, motivoSaida: 'tempo passou' }],
     log: ['14:02 ENTRADA Napoli x Genoa · lay empate @3.45', '13:41 GREEN +$6,80 Brentford x Fulham', '13:20 ENTRADA Feyenoord x Twente · lay empate @3.70', '12:55 radar: 14 jogos'],
     trades, entradas: 4 } };
   H = null;
