@@ -1,0 +1,55 @@
+// Avisos ao vivo: lê estatística e odds da API-Football e manda aviso pro celular. Não aposta.
+import postgres from 'npm:postgres@3.4.5';
+import { rodada } from './motor.js';
+
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2, idle_timeout: 5 });
+const SAIDA = ['status', 'saida', 'resultado', 'como', 'odd_saida', 'placar_fim'];
+
+Deno.serve(async (req: Request) => {
+  const seg = req.headers.get('x-segredo') || '';
+  // trava: uma rodada por vez, e só com o segredo certo
+  const [c] = await sql`update ao_cfg set rodando_ate = now() + interval '55 seconds'
+    where segredo = ${seg} and ligado and (rodando_ate is null or rodando_ate < now()) returning *`;
+  if (!c) return new Response('nada a fazer', { status: 403 });
+  let limite = c.limite, restante = c.restante, erro: string | null = null, res: any = null;
+  try {
+    const [k] = await sql`select decrypted_secret s from vault.decrypted_secrets where name = 'ao_api_football'`;
+    if (!k) throw new Error('Falta a chave da API-Football.');
+    const api = async (path: string) => {
+      const r = await fetch('https://v3.football.api-sports.io' + path, { headers: { 'x-apisports-key': k.s }, signal: AbortSignal.timeout(12000) });
+      const l = r.headers.get('x-ratelimit-requests-limit'), q = r.headers.get('x-ratelimit-requests-remaining');
+      if (l) limite = +l; if (q) restante = +q;
+      const b = await r.json().catch(() => null);
+      const e = b && b.errors && (Array.isArray(b.errors) ? b.errors : Object.values(b.errors));
+      if (!r.ok || !b || (e && e.length)) throw new Error('API-Football: ' + ((e && e.join(' ')) || r.status));
+      return b.response as any[];
+    };
+    const db = {
+      abertos: async () => (await sql`select * from ao_aviso where status <> 'fechado'`).map((a: any) => ({ ...a, fid: Number(a.fid), odd: +a.odd, limite: +a.limite })),
+      semDados: async () => new Set((await sql`select fid from ao_foto where em > now() - interval '3 hours' group by fid having count(*) >= 2 and count(stats) = 0`).map((x: any) => Number(x.fid))),
+      jaAvisados: async () => new Set((await sql`select fid from ao_aviso where em > now() - interval '12 hours'`).map((x: any) => Number(x.fid))),
+      fotoAntes: async (fid: number, min: number) => { const [f] = await sql`select min, stats from ao_foto where fid = ${fid} and stats is not null and min between ${min - 18} and ${min - 8} order by min desc limit 1`; return f ? { min: f.min, ...f.stats } : null; },
+      foto: (fid: number, min: number, stats: any) => sql`insert into ao_foto (fid, min, stats) values (${fid}, ${min}, ${stats ? sql.json(stats) : null})`,
+      historico: async (regra: string) => (await sql`select count(*)::int n, count(*) filter (where resultado > 0.0004)::int g, count(*) filter (where resultado < -0.0004)::int r, coalesce(sum(resultado), 0)::float soma from ao_aviso where regra = ${regra} and status = 'fechado' and como <> 'jogo interrompido'`)[0],
+      mudar: async (id: number, m: any) => {
+        const v: any = {}; for (const x of SAIDA) if (x in m) v[x] = m[x];
+        await sql`update ao_aviso set ${sql(v)}, mudou = now() where id = ${id}`;
+      },
+      novo: async (a: any) => (await sql`insert into ao_aviso ${sql({ ...a, stats: sql.json(a.stats) })} on conflict (fid, regra) do nothing returning id`).length > 0,
+    };
+    const avisar = async (m: any) => {
+      const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ topic: c.topico, title: m.titulo, message: m.msg, tags: m.tags, priority: m.prioridade || 3 }) }).catch(() => null);
+      if (!r || !r.ok) console.error('aviso não saiu', r && r.status);
+    };
+    res = await rodada({ api, db, avisar, gratis: (limite ?? 100) <= 100 });
+  } catch (e) { erro = String((e as Error).message || e).slice(0, 200); console.error(erro); }
+  const gratis = (limite ?? 100) <= 100;
+  // grátis: 100 consultas por dia, uma rodada a cada 5 min; sem consulta sobrando, volta depois da virada (00h UTC)
+  const acabou = restante != null && restante <= 3;
+  await sql`update ao_cfg set limite = ${limite}, restante = ${restante}, erro = ${erro}, ultimo = now(), rodando_ate = null,
+    info = ${sql.json(res || c.info || {})},
+    proximo = case when ${acabou} then (date_trunc('day', now() at time zone 'utc') + interval '1 day 2 minutes') at time zone 'utc'
+      else now() + make_interval(secs => ${gratis ? 290 : 50}) end where id = 1`;
+  return Response.json({ ok: !erro, erro, ...res });
+});
