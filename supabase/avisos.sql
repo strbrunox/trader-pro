@@ -13,6 +13,10 @@ create table if not exists ao_aviso (
   fid bigint not null, jogo text not null, liga text, min int, gols int[] not null, regra text not null, lado text not null, sel text not null, nome_sel text,
   odd numeric not null, limite numeric not null, motivo text, stats jsonb, status text not null default 'aberto', saida text,
   resultado numeric, como text, odd_saida numeric, placar_fim int[], unique (fid, regra));
+-- notificação do app
+alter table ao_cfg add column if not exists push_pub text, add column if not exists canal jsonb, add column if not exists testar boolean not null default false;
+create table if not exists ao_push (endpoint text primary key, p256dh text not null, auth text not null, em timestamptz not null default now());
+alter table ao_push enable row level security; revoke all on ao_push from anon, authenticated;
 -- lista do dia (guardada), jogos escolhidos e pedidos por nome
 create table if not exists ao_dia (dia date primary key, jogos jsonb not null);
 create table if not exists ao_jogo (fid bigint primary key, dia date not null, ini timestamptz not null, casa text not null, fora text not null, liga text, fim boolean not null default false);
@@ -27,6 +31,7 @@ insert into ao_cfg (chave, topico) select chave, topico from rt_avisos where top
 
 create or replace function ao_ler(p_chave text) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('agora', now(), 'ligado', ligado, 'limite', limite, 'restante', restante, 'ultimo', ultimo, 'proximo', proximo, 'erro', erro, 'info', info,
+    'pushPub', push_pub, 'canal', canal, 'celulares', (select count(*) from ao_push),
     'escolhidos', coalesce((select jsonb_agg(to_jsonb(j) order by ini) from ao_jogo j where dia >= (now() at time zone 'America/Sao_Paulo')::date), '[]'),
     'pedidos', coalesce((select jsonb_agg(a || ' x ' || b) from ao_pedido where fid is null and dia = (now() at time zone 'America/Sao_Paulo')::date), '[]'),
     'temChave', exists (select 1 from vault.secrets where name = 'ao_api_football'),
@@ -66,16 +71,30 @@ begin
   update ao_cfg set proximo = null where id = 1;
   return true;
 end $$;
+create or replace function ao_testar(p_chave text) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  update ao_cfg set testar = true, proximo = null where chave = p_chave and length(p_chave) >= 24;
+  if not found then raise exception 'chave do app não confere'; end if;
+  perform ao_bater(); return true;
+end $$;
+create or replace function ao_push_salvar(p_chave text, p_sub jsonb) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from ao_cfg where chave = p_chave and length(p_chave) >= 24) then raise exception 'chave do app não confere'; end if;
+  if p_sub->>'endpoint' !~ '^https://([a-z0-9-]+\.)*(push\.apple\.com|googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)/' then raise exception 'endereço de notificação inválido'; end if;
+  insert into ao_push (endpoint, p256dh, auth) values (p_sub->>'endpoint', p_sub->'keys'->>'p256dh', p_sub->'keys'->>'auth')
+    on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth;
+  return true;
+end $$;
 create or replace function ao_bater() returns void language plpgsql security definer set search_path = public as $$
 declare s text;
 begin
-  select segredo into s from ao_cfg where ligado and coalesce(proximo, '-infinity') <= now();
+  select segredo into s from ao_cfg where testar or (ligado and coalesce(proximo, '-infinity') <= now());
   if s is null then return; end if;
   perform net.http_post(url := 'https://plrbxwknqxsrrymnuqic.supabase.co/functions/v1/ao-vivo', body := '{}'::jsonb,
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-segredo', s), timeout_milliseconds := 50000);
 end $$;
 revoke all on function ao_bater() from public, anon, authenticated;
-revoke all on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, text), ao_lista(text), ao_escolher(text, bigint, boolean) from public;
-grant execute on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, text), ao_lista(text), ao_escolher(text, bigint, boolean) to anon, authenticated;
+revoke all on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, text), ao_lista(text), ao_escolher(text, bigint, boolean), ao_testar(text), ao_push_salvar(text, jsonb) from public;
+grant execute on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, text), ao_lista(text), ao_escolher(text, bigint, boolean), ao_testar(text), ao_push_salvar(text, jsonb) to anon, authenticated;
 select cron.schedule('ao-vivo', '* * * * *', 'select public.ao_bater()');
 select cron.schedule('ao-vivo-limpa', '17 6 * * *', $$delete from public.ao_foto where em < now() - interval '2 days'; delete from public.ao_dia where dia < current_date - 2$$);

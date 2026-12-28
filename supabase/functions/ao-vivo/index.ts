@@ -1,6 +1,7 @@
 // Avisos ao vivo: lê estatística e odds da API-Football e manda aviso pro celular. Não aposta.
 import postgres from 'npm:postgres@3.4.5';
 import { acharJogo, rodada } from './motor.js';
+import { entregar, novasChaves } from './canal.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2, idle_timeout: 5 });
 const SAIDA = ['status', 'saida', 'resultado', 'como', 'odd_saida', 'placar_fim'];
@@ -9,8 +10,27 @@ Deno.serve(async (req: Request) => {
   const seg = req.headers.get('x-segredo') || '';
   // trava: uma rodada por vez, e só com o segredo certo
   const [c] = await sql`update ao_cfg set rodando_ate = now() + interval '55 seconds'
-    where segredo = ${seg} and ligado and (rodando_ate is null or rodando_ate < now()) returning *`;
+    where segredo = ${seg} and (ligado or testar) and (rodando_ate is null or rodando_ate < now()) returning *`;
   if (!c) return new Response('nada a fazer', { status: 403 });
+  // par de chaves da notificação: criado aqui uma vez, a privada fica no cofre
+  let [v] = await sql`select decrypted_secret s from vault.decrypted_secrets where name = 'ao_vapid'`;
+  if (!v) {
+    const par = novasChaves();
+    await sql`select vault.create_secret(${JSON.stringify(par)}, 'ao_vapid')`;
+    await sql`update ao_cfg set push_pub = ${par.publicKey} where id = 1`;
+    v = { s: JSON.stringify(par) };
+  }
+  const avisar = async (m: any) => {
+    const subs = await sql`select endpoint, p256dh, auth from ao_push`;
+    const r = await entregar(m, { subs, vapid: JSON.parse(v.s), topico: c.topico, remover: (e: string) => sql`delete from ao_push where endpoint = ${e}` });
+    await sql`update ao_cfg set canal = ${sql.json({ ...r, em: new Date().toISOString() })} where id = 1`;
+    if (r.erro) console.error('entrega do aviso', r.erro);
+  };
+  if (c.testar) {
+    await sql`update ao_cfg set testar = false where id = 1`;
+    await avisar({ titulo: 'TESTE DO CANAL · não é entrada', msg: 'Se você está lendo isto no celular, os avisos ao vivo chegam aqui.', tags: ['soccer'], prioridade: 4 });
+    if (!c.ligado) { await sql`update ao_cfg set rodando_ate = null where id = 1`; return Response.json({ ok: true, teste: true }); }
+  }
   const dia = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   // o saldo de consultas zera à 00h UTC: o de ontem não vale
   const hoje0 = new Date().setUTCHours(0, 0, 0, 0);
@@ -42,11 +62,6 @@ Deno.serve(async (req: Request) => {
         await sql`update ao_aviso set ${sql(v)}, mudou = now() where id = ${id}`;
       },
       novo: async (a: any) => (await sql`insert into ao_aviso ${sql({ ...a, stats: sql.json(a.stats) })} on conflict (fid, regra) do nothing returning id`).length > 0,
-    };
-    const avisar = async (m: any) => {
-      const r = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({ topic: c.topico, title: m.titulo, message: m.msg, tags: m.tags, priority: m.prioridade || 3 }) }).catch(() => null);
-      if (!r || !r.ok) console.error('aviso não saiu', r && r.status);
     };
     // lista de jogos do dia: uma consulta por dia, fica guardada pra escolha na tela
     let [l] = await sql`select jogos from ao_dia where dia = ${dia}`;
