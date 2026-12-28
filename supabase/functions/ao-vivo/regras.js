@@ -19,12 +19,17 @@ const num = v => { if (v == null || v === '') return null; const n = parseFloat(
 const r2 = x => Math.round(x * 100) / 100;
 export const br = x => r2(x).toFixed(2).replace('.', ',');
 
-export function lerJogo(f) {
+export function lerJogo(f, agora = Date.now()) {
   const st = f.fixture.status.short, ft = (f.score && f.score.fulltime) || {};
-  const acabou = ACABOU.includes(st);
+  // a API às vezes manda minuto ou fim de jogo impossível: confere com o relógio desde o início
+  const real = f.fixture.date ? (agora - Date.parse(f.fixture.date)) / 60000 : Infinity;
+  const acabou = ACABOU.includes(st) && real >= 92;
+  const teto = st === '1H' || st === 'HT' ? 45 : real >= 125 ? Infinity : Math.max(45, Math.floor(real - 8));
+  const min = f.fixture.status.elapsed == null ? null : Math.min(f.fixture.status.elapsed, teto);
+  if (f.fixture.status.elapsed > teto) console.warn('minuto estranho da API', f.fixture.id, st, f.fixture.status.elapsed, 'usei', teto);
   const j = {
     id: f.fixture.id, casa: f.teams.home.name, fora: f.teams.away.name, liga: [f.league.country, f.league.name].filter(Boolean).join(' · '),
-    min: f.fixture.status.elapsed, st, vivo: AO_VIVO.includes(st), acabou, intervalo: f.score && f.score.halftime && f.score.halftime.home != null ? [f.score.halftime.home, f.score.halftime.away] : null, anulado: ['PST', 'CANC', 'ABD', 'AWD', 'WO'].includes(st),
+    min, st, vivo: AO_VIVO.includes(st), acabou, intervalo: f.score && f.score.halftime && f.score.halftime.home != null ? [f.score.halftime.home, f.score.halftime.away] : null, anulado: ['PST', 'CANC', 'ABD', 'AWD', 'WO'].includes(st),
     // mercado de resultado vale pelos 90 minutos, sem prorrogação
     gols: acabou && ft.home != null ? [ft.home, ft.away] : [f.goals.home ?? 0, f.goals.away ?? 0], stats: null,
   };

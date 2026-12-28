@@ -144,3 +144,12 @@ test('regra com saída no meio não repete no mesmo jogo', async () => {
   await w.passo(fx(30, [0, 0], bons), od(2, 3.4, 4)); await w.passo(fx(46, [0, 0], bons), od(2, 3.4, 4));
   assert.equal(w.av.length, 1);
 });
+
+test('minuto ou fim impossível vindo da API não fecha aviso', async () => {
+  const w = mundo(), em = m => new Date(Date.now() - m * 60000).toISOString(), com = (f, m) => { f.fixture.date = em(m); return f; };
+  await w.passo(com(fx(40, [0, 0], bons), 40), od(2, 3, 4)); assert.equal(w.av.length, 1);
+  for (const f of [com(fx(90, [0, 0], bons, 'HT'), 45), com(fx(90, [0, 0], bons, '1H'), 45), com(fx(90, [0, 0], bons, '2H'), 45), com(fx(90, [0, 0], bons, 'FT'), 45)]) {
+    await w.passo(f, od(2.5, 2.75, 3)); assert.equal(w.av[0].status, 'aberto'); assert.equal(w.msgs.length, 1);
+  }
+  await w.passo(com(fx(75, [0, 0], bons), 92), od(3, 1.9, 5)); assert.equal(w.av[0].status, 'fechado');
+});

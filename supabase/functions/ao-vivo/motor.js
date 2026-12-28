@@ -30,7 +30,7 @@ export async function rodada({ api, db, avisar, escolhidos, sobra = () => 9999, 
   // o plano grátis não aceita o parâmetro ids, só um jogo por consulta
   for (let i = 0; i < ids.length; i += gratis ? 1 : 20) {
     const lote = ids.slice(i, i + (gratis ? 1 : 20));
-    for (const f of await api(gratis ? '/fixtures?id=' + lote[0] : '/fixtures?ids=' + lote.join('-'))) jogos.set(f.fixture.id, lerJogo(f));
+    for (const f of await api(gratis ? '/fixtures?id=' + lote[0] : '/fixtures?ids=' + lote.join('-'))) jogos.set(f.fixture.id, lerJogo(f, agora));
   }
 
   // avisa a saída antes de gastar tempo com odds
