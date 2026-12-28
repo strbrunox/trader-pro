@@ -1,13 +1,34 @@
 // Uma rodada do motor. Recebe as dependências (api, banco, aviso) pra poder ser testado sem rede.
 import { REGRAS, MAX_ABERTOS, lerJogo, lerOdds, podeInteressar, decidir, eraFavorito, lerPre, motivoSaida, resultado, resultadoFinal, textoEntrada, textoHistorico, pct, br } from './regras.js';
 
-export async function rodada({ api, db, avisar, agora = Date.now(), gratis }) {
-  const abertos = await db.abertos();
-  const vivos = new Map((await api('/fixtures?live=all')).map(f => [f.fixture.id, f]));
-  // jogo com aviso aberto que saiu da lista: busca direto pra saber se acabou
-  const sumidos = abertos.filter(a => !vivos.has(a.fid)).map(a => a.fid);
-  if (sumidos.length) for (const f of await api('/fixtures?ids=' + [...new Set(sumidos)].slice(0, 20).join('-'))) vivos.set(f.fixture.id, f);
-  const jogos = new Map([...vivos].map(([id, f]) => [id, lerJogo(f)]));
+const MIN = 60000;
+const ULTIMO_MIN = Math.max(...Object.values(REGRAS).map(r => r.minAte));
+const semAcento = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Pedido por nome ("maritimo", "braga") -> jogo da lista do dia
+export function acharJogo(lista, a, b) {
+  const tem = (g, x, y) => semAcento(g.casa).includes(semAcento(x)) && semAcento(g.fora).includes(semAcento(y));
+  const r = lista.filter(g => tem(g, a, b) || tem(g, b, a));
+  return r.length === 1 ? r[0] : null;
+}
+
+// escolhidos: [{ fid, ini }] do dia. sobra(): consultas restantes. Devolve em proximo (ms) quando vale rodar de novo.
+export async function rodada({ api, db, avisar, escolhidos, sobra = () => 9999, agora = Date.now(), gratis }) {
+  const abertos = await db.abertos(), jaAvisado = await db.jaAvisados();
+  const passo = (!gratis ? 1 : escolhidos.length <= 2 ? 4 : 5) * MIN;
+  const quando = [], comAviso = new Set(abertos.map(a => a.fid)), buscar = new Set(comAviso);
+  for (const g of escolhidos) {
+    const abre = +new Date(g.ini) + 15 * MIN;
+    if (agora < abre) quando.push(abre);
+    // guarda as últimas consultas pra fechar os avisos abertos
+    else if (!comAviso.has(g.fid) && sobra() > 8) buscar.add(g.fid);
+  }
+  const ids = [...buscar], jogos = new Map();
+  // o plano grátis não aceita o parâmetro ids, só um jogo por consulta
+  for (let i = 0; i < ids.length; i += gratis ? 1 : 20) {
+    const lote = ids.slice(i, i + (gratis ? 1 : 20));
+    for (const f of await api(gratis ? '/fixtures?id=' + lote[0] : '/fixtures?ids=' + lote.join('-'))) jogos.set(f.fixture.id, lerJogo(f));
+  }
 
   // avisa a saída antes de gastar tempo com odds
   const fechar = [];
@@ -28,30 +49,35 @@ export async function rodada({ api, db, avisar, agora = Date.now(), gratis }) {
     if (a.status === 'saindo') fechar.push([a, j]);
   }
 
-  const temJogo = [...jogos.values()].some(j => podeInteressar(j));
-  if (!temJogo && !fechar.length) return { jogos: vivos.size, analisados: 0, novos: 0 };
-  const odds = new Map((await api('/odds/live')).map(o => [o.fixture.id, lerOdds(o, agora)]));
-
-  for (const [a, j] of fechar) {
-    const o = odds.get(a.fid), p = o && o[a.sel]; if (!p) continue;
-    // logo depois do gol a odd ainda pode ser a de antes: espera ela se mexer
-    if (a.saida === 'gol' && Math.abs(p / a.odd - 1) < 0.03) continue;
-    await fecha(a, j, resultado(a, p), a.saida === 'gol' ? 'saída no gol' : 'saída por tempo', p);
+  for (const j of jogos.values()) {
+    if (j.acabou || j.anulado) { await db.fim(j.id); continue; }
+    if (comAviso.has(j.id)) continue;
+    // passou da última janela, ou já teve o aviso dele: não gasta mais consulta
+    if (jaAvisado.has(j.id) || (j.min != null && j.min > ULTIMO_MIN)) { await db.fim(j.id); jogos.delete(j.id); }
   }
 
-  const semDados = await db.semDados();
-  const jaAvisado = await db.jaAvisados();
-  const cands = [...jogos.values()].filter(j => podeInteressar(j, odds.get(j.id) || null) && !semDados.has(j.id)).sort((a, b) => b.min - a.min).slice(0, gratis ? 20 : 60);
-  let novos = 0, comStats = 0, nAbertos = (await db.abertos()).length;
-  for (let i = 0; i < cands.length; i += 20) {
-    for (const f of await api('/fixtures?ids=' + cands.slice(i, i + 20).map(j => j.id).join('-'))) {
-      const j = lerJogo(f), o = odds.get(j.id);
+  const alvo = [...jogos.values()].filter(j => !jaAvisado.has(j.id) && podeInteressar(j));
+  let novos = 0, comStats = 0;
+  if (alvo.length || fechar.length) {
+    const brutas = new Map((await api('/odds/live')).map(o => [o.fixture.id, o]));
+    const odds = new Map([...brutas].map(([id, o]) => [id, lerOdds(o, agora)]));
+
+    for (const [a, j] of fechar) {
+      const o = odds.get(a.fid), p = o && o[a.sel]; if (!p) continue;
+      // logo depois do gol a odd ainda pode ser a de antes: espera ela se mexer
+      if (a.saida === 'gol' && Math.abs(p / a.odd - 1) < 0.03) continue;
+      await fecha(a, j, resultado(a, p), a.saida === 'gol' ? 'saída no gol' : 'saída por tempo', p);
+    }
+
+    let nAbertos = (await db.abertos()).length;
+    for (const j of alvo) {
       const antes = j.stats ? await db.fotoAntes(j.id, j.min) : null;
       await db.foto(j.id, j.min, j.stats);
       if (!j.stats) continue; comStats++;
-      // placar mudou entre as duas consultas: a odd lida é de antes do gol
-      const velho = jogos.get(j.id); if (velho.gols[0] !== j.gols[0] || velho.gols[1] !== j.gols[1]) continue;
-      for (const a of decidir(j, o, antes)) {
+      // placar das odds diferente do placar do jogo: saiu gol entre as duas consultas
+      const t = brutas.get(j.id) && brutas.get(j.id).teams;
+      if (t && t.home && t.home.goals != null && (t.home.goals !== j.gols[0] || t.away.goals !== j.gols[1])) continue;
+      for (const a of decidir(j, odds.get(j.id), antes)) {
         if (jaAvisado.has(j.id) || nAbertos >= MAX_ABERTOS) continue;
         if (a.favorito) {
           let pre = await db.pre(j.id);
@@ -65,7 +91,16 @@ export async function rodada({ api, db, avisar, agora = Date.now(), gratis }) {
       }
     }
   }
-  return { jogos: vivos.size, analisados: comStats, novos };
+
+  // aviso que vai até o final não precisa de leitura no meio: volta perto do apito
+  const ficou = new Map((await db.abertos()).map(a => [a.fid, a]));
+  for (const id of ids) {
+    const j = jogos.get(id), a = ficou.get(id);
+    if (!j ? !a : !a && (j.acabou || j.anulado)) continue;
+    if (a && j && REGRAS[a.regra].sai == null && j.min != null) quando.push(agora + Math.max(5, 98 - j.min + (j.min <= 45 ? 15 : 0)) * MIN);
+    else quando.push(agora + passo);
+  }
+  return { jogos: ids.length, analisados: comStats, novos, proximo: quando.length ? Math.min(...quando) : null };
 
   async function fecha(a, j, res, como, oddSaida) {
     await db.mudar(a.id, { status: 'fechado', resultado: res, como, odd_saida: oddSaida, placar_fim: j.gols });

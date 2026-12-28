@@ -13,6 +13,12 @@ create table if not exists ao_aviso (
   fid bigint not null, jogo text not null, liga text, min int, gols int[] not null, regra text not null, lado text not null, sel text not null, nome_sel text,
   odd numeric not null, limite numeric not null, motivo text, stats jsonb, status text not null default 'aberto', saida text,
   resultado numeric, como text, odd_saida numeric, placar_fim int[], unique (fid, regra));
+-- lista do dia (guardada), jogos escolhidos e pedidos por nome
+create table if not exists ao_dia (dia date primary key, jogos jsonb not null);
+create table if not exists ao_jogo (fid bigint primary key, dia date not null, ini timestamptz not null, casa text not null, fora text not null, liga text, fim boolean not null default false);
+create table if not exists ao_pedido (id bigserial primary key, dia date not null, a text not null, b text not null, fid bigint);
+alter table ao_dia enable row level security; alter table ao_jogo enable row level security; alter table ao_pedido enable row level security;
+revoke all on ao_dia, ao_jogo, ao_pedido from anon, authenticated;
 alter table ao_cfg enable row level security; alter table ao_foto enable row level security; alter table ao_pre enable row level security; alter table ao_aviso enable row level security;
 revoke all on ao_cfg, ao_foto, ao_pre, ao_aviso from anon, authenticated;
 
@@ -21,6 +27,8 @@ insert into ao_cfg (chave, topico) select chave, topico from rt_avisos where top
 
 create or replace function ao_ler(p_chave text) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('agora', now(), 'ligado', ligado, 'limite', limite, 'restante', restante, 'ultimo', ultimo, 'proximo', proximo, 'erro', erro, 'info', info,
+    'escolhidos', coalesce((select jsonb_agg(to_jsonb(j) order by ini) from ao_jogo j where dia >= (now() at time zone 'America/Sao_Paulo')::date), '[]'),
+    'pedidos', coalesce((select jsonb_agg(a || ' x ' || b) from ao_pedido where fid is null and dia = (now() at time zone 'America/Sao_Paulo')::date), '[]'),
     'temChave', exists (select 1 from vault.secrets where name = 'ao_api_football'),
     'avisos', coalesce((select jsonb_agg(to_jsonb(a) - 'stats' - 'fid' order by a.em desc) from ao_aviso a), '[]'))
   from ao_cfg where chave = p_chave and length(p_chave) >= 24 $$;
@@ -41,6 +49,23 @@ begin
   update ao_cfg set limite = null, restante = null, erro = null, proximo = null where id = 1;
   return true;
 end $$;
+create or replace function ao_lista(p_chave text) returns jsonb language sql stable security definer set search_path = public as $$
+  select (select jogos from ao_dia where dia = (now() at time zone 'America/Sao_Paulo')::date) from ao_cfg where chave = p_chave and length(p_chave) >= 24 $$;
+create or replace function ao_escolher(p_chave text, p_fid bigint, p_on boolean) returns boolean language plpgsql security definer set search_path = public as $$
+declare g jsonb; lim int; hoje date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+  select coalesce(limite, 100) into lim from ao_cfg where chave = p_chave and length(p_chave) >= 24;
+  if lim is null then raise exception 'chave do app não confere'; end if;
+  if not p_on then delete from ao_jogo where fid = p_fid;
+  else
+    if (select count(*) from ao_jogo where dia = hoje) >= (case when lim <= 100 then 3 else 15 end) then raise exception 'No plano grátis dá pra seguir até 3 jogos por dia.'; end if;
+    select x into g from ao_dia d, jsonb_array_elements(d.jogos) x where d.dia = hoje and (x->>'fid')::bigint = p_fid;
+    if g is null then raise exception 'jogo não está na lista de hoje'; end if;
+    insert into ao_jogo (fid, dia, ini, casa, fora, liga) values (p_fid, hoje, (g->>'ini')::timestamptz, g->>'casa', g->>'fora', g->>'liga') on conflict do nothing;
+  end if;
+  update ao_cfg set proximo = null where id = 1;
+  return true;
+end $$;
 create or replace function ao_bater() returns void language plpgsql security definer set search_path = public as $$
 declare s text;
 begin
@@ -50,7 +75,7 @@ begin
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-segredo', s), timeout_milliseconds := 50000);
 end $$;
 revoke all on function ao_bater() from public, anon, authenticated;
-revoke all on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, text) from public;
-grant execute on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, text) to anon, authenticated;
+revoke all on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, text), ao_lista(text), ao_escolher(text, bigint, boolean) from public;
+grant execute on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, text), ao_lista(text), ao_escolher(text, bigint, boolean) to anon, authenticated;
 select cron.schedule('ao-vivo', '* * * * *', 'select public.ao_bater()');
-select cron.schedule('ao-vivo-limpa', '17 6 * * *', $$delete from public.ao_foto where em < now() - interval '2 days'$$);
+select cron.schedule('ao-vivo-limpa', '17 6 * * *', $$delete from public.ao_foto where em < now() - interval '2 days'; delete from public.ao_dia where dia < current_date - 2$$);

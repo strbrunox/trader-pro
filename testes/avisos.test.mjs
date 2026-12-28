@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rodada } from '../supabase/functions/ao-vivo/motor.js';
+import { acharJogo, rodada } from '../supabase/functions/ao-vivo/motor.js';
 import { resultado, resultadoFinal, lerOdds, lerJogo, decidir } from '../supabase/functions/ao-vivo/regras.js';
 
 const st = (id, alvo, chutes, xg) => ({ team: { id }, statistics: [{ type: 'Shots on Goal', value: alvo }, { type: 'Total Shots', value: chutes }, { type: 'expected_goals', value: xg }, { type: 'Ball Possession', value: '50%' }] });
@@ -10,14 +10,14 @@ const od = (h, d, a, x = {}) => ({ fixture: { id: 9 }, status: { stopped: false,
 function mundo() {
   const pres = new Map(), av = [], msgs = [], fotos = [], w = { f: null, o: null, sumiu: false, calls: [] };
   w.db = {
-    abertos: async () => av.filter(a => a.status !== 'fechado').map(a => ({ ...a })), semDados: async () => new Set(), jaAvisados: async () => new Set(av.map(a => a.fid)),
+    abertos: async () => av.filter(a => a.status !== 'fechado').map(a => ({ ...a })), fim: async id => { w.fim = id; }, jaAvisados: async () => new Set(av.map(a => a.fid)),
     fotoAntes: async (id, m) => { const f = fotos.filter(x => x.stats && x.min >= m - 18 && x.min <= m - 8).pop(); return f ? { min: f.min, ...f.stats } : null; },
     foto: async (fid, min, stats) => { fotos.push({ fid, min, stats }); },
     pre: async id => pres.get(id), guardaPre: async (id, p) => { pres.set(id, p); },
     historico: async r => { const f = av.filter(a => a.regra === r && a.status === 'fechado'); return { n: f.length, g: f.filter(a => a.resultado > 0).length, r: f.filter(a => a.resultado < 0).length, soma: f.reduce((s, a) => s + a.resultado, 0) }; },
     mudar: async (id, m) => Object.assign(av.find(a => a.id === id), m), novo: async a => { av.push({ id: av.length + 1, status: 'aberto', ...a }); return true; },
   };
-  w.passo = (f, o, sumiu) => rodada({ db: w.db, avisar: async m => { msgs.push(m); }, api: async p => { w.calls.push(p); return p.startsWith('/odds?') ? w.pre || [] : p.startsWith('/odds') ? (o ? [o] : []) : p.includes('live') && sumiu ? [] : [f]; } });
+  w.passo = (f, o) => rodada({ gratis: true, escolhidos: w.fim ? [] : [{ fid: 9, ini: new Date(Date.now() - 30 * 60000).toISOString() }], ...w.op, db: w.db, avisar: async m => { msgs.push(m); }, api: async p => { w.calls.push(p); return p.startsWith('/odds?') ? w.pre || [] : p.startsWith('/odds') ? (o ? [o] : []) : [f]; } });
   return Object.assign(w, { av, msgs });
 }
 const bons = [st(1, 3, 7, '0.7'), st(2, 2, 5, '0.4')];
@@ -43,7 +43,7 @@ test('gol anulado reabre', async () => {
 });
 test('jogo que some e termina 0x0 vira red cheio', async () => {
   const w = mundo();
-  await w.passo(fx(42, [0, 0], bons), od(2, 3.4, 4)); await w.passo(fx(90, [0, 0], bons, 'FT'), null, true);
+  await w.passo(fx(42, [0, 0], bons), od(2, 3.4, 4)); await w.passo(fx(90, [0, 0], bons, 'FT'), null);
   assert.equal(w.av[0].resultado, -1);
 });
 test('odd parada logo após o gol não vira resultado', async () => {
@@ -69,7 +69,27 @@ test('contas', () => {
   assert.ok(resultado(lay, 3) < 0); assert.ok(resultado(back, 2) < 0); assert.ok(resultado(lay, 1.01) >= -1);
   assert.equal(lerOdds({ ...od(2, 3, 4), update: '2020-01-01T00:00:00Z' }), null);
 });
-test('sem jogo na janela gasta 1 consulta só', async () => { const w = mundo(); await w.passo(fx(5, [0, 0], bons), od(2, 3, 4)); assert.equal(w.calls.length, 1); });
+test('fora da janela não pede odds, e jogo que não começou não gasta nada', async () => {
+  const w = mundo(); await w.passo(fx(5, [0, 0], bons), od(2, 3, 4)); assert.deepEqual(w.calls, ['/fixtures?id=9']);
+  const v = mundo(), ini = Date.now() + 60 * 60000; v.op = { escolhidos: [{ fid: 9, ini: new Date(ini).toISOString() }] };
+  const x = await v.passo(null, null); assert.equal(v.calls.length, 0); assert.ok(Math.abs(x.proximo - ini - 15 * 60000) < 1000);
+});
+test('para de gastar depois dos 75 e guarda as últimas consultas pros avisos abertos', async () => {
+  const w = mundo(); const x = await w.passo(fx(77, [2, 0], bons), null); assert.equal(w.fim, 9); assert.equal(x.proximo, null);
+  const v = mundo(); v.op = { sobra: () => 8 }; await v.passo(fx(40, [0, 0], bons), od(2, 3.4, 4)); assert.equal(v.calls.length, 0);
+});
+test('aviso até o final só volta perto do apito', async () => {
+  const w = mundo(); w.pre = preJogo(1.5, 6); const x = await w.passo(fx(40, [0, 1], amassa), od(3, 3.2, 2.6));
+  assert.equal(w.av.length, 1); assert.ok(x.proximo - Date.now() > 70 * 60000);
+});
+test('placar das odds diferente do jogo: não avisa', async () => {
+  const w = mundo(); await w.passo(fx(42, [0, 0], bons), { ...od(2, 3.4, 4), teams: { home: { goals: 1 }, away: { goals: 0 } } }); assert.equal(w.av.length, 0);
+});
+test('plano pago junta os jogos numa consulta', async () => { const w = mundo(); w.op = { gratis: false }; await w.passo(fx(5, [0, 0], bons), null); assert.deepEqual(w.calls, ['/fixtures?ids=9']); });
+test('acha o jogo pelo nome, sem acento e em qualquer ordem', () => {
+  const l = [{ fid: 1, casa: 'Maritimo', fora: 'SC Braga' }, { fid: 2, casa: 'GIL Vicente', fora: 'Arouca' }];
+  assert.equal(acharJogo(l, 'Marítimo', 'Braga').fid, 1); assert.equal(acharJogo(l, 'Arouca', 'Gil Vicente').fid, 2); assert.equal(acharJogo(l, 'Porto', 'Braga'), null);
+});
 
 const preJogo = (h, a) => [{ bookmakers: [[h, a], [h + 0.1, a]].map(([x, y]) => ({ bets: [{ id: 1, values: [{ value: 'Home', odd: String(x) }, { value: 'Away', odd: String(y) }] }] })) }];
 const amassa = [st(1, 5, 12, '1.3'), st(2, 1, 3, '0.2')];
@@ -80,12 +100,12 @@ test('azarão na frente: avisa, ignora gol no meio e fecha no apito final', asyn
   assert.match(w.msgs[0].msg, /CONTRA o Fora/); assert.match(w.msgs[0].msg, /até o apito final/); assert.match(w.msgs[0].msg, /TESTE/);
   await w.passo(fx(70, [1, 1], amassa), od(2, 3, 5)); await w.passo(fx(88, [1, 1], amassa), od(3, 1.3, 9));
   assert.equal(w.av[0].status, 'aberto'); assert.equal(w.msgs.length, 1);
-  await w.passo(fx(90, [1, 1], amassa, 'FT'), null, true);
+  await w.passo(fx(90, [1, 1], amassa, 'FT'), null);
   assert.ok(w.av[0].resultado > 0); assert.equal(w.av[0].como, 'fim de jogo');
 });
 test('azarão segura a vitória: red de 100%', async () => {
   const w = mundo(); w.pre = preJogo(1.5, 6);
-  await w.passo(fx(40, [0, 1], amassa), od(3, 3.2, 2.6)); await w.passo(fx(90, [0, 1], amassa, 'FT'), null, true);
+  await w.passo(fx(40, [0, 1], amassa), od(3, 3.2, 2.6)); await w.passo(fx(90, [0, 1], amassa, 'FT'), null);
   assert.equal(w.av[0].resultado, -1); assert.match(w.msgs.at(-1).titulo, /^RED/);
 });
 test('azarão: teto do lay é 5 e não avisa acima de 4,60', async () => {
@@ -107,5 +127,5 @@ test('a favor do favorito entre 1,40 e 1,50, levado até o final', async () => {
   await w.passo(fx(20, [0, 0], [st(1, 1, 3), st(2, 0, 2)]), od(1.42, 4.5, 8)); assert.equal(w.av.length, 0);
   await w.passo(fx(30, [0, 0], [st(1, 4, 8), st(2, 0, 2)]), od(1.5, 4.5, 8));
   assert.equal(w.av[0].regra, 'favorito'); assert.equal(w.av[0].limite, 1.46); assert.match(w.msgs[0].msg, /acertar 70%/);
-  await w.passo(fx(90, [2, 0], bons, 'FT'), null, true); assert.ok(w.av[0].resultado > .4);
+  await w.passo(fx(90, [2, 0], bons, 'FT'), null); assert.ok(w.av[0].resultado > .4);
 });
