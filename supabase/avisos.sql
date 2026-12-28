@@ -7,13 +7,14 @@ create table if not exists ao_cfg (
   rodando_ate timestamptz, erro text, info jsonb);
 create table if not exists ao_foto (id bigserial primary key, fid bigint not null, em timestamptz not null default now(), min int, stats jsonb);
 create index if not exists ao_foto_fid on ao_foto (fid, min);
+create table if not exists ao_pre (fid bigint primary key, em timestamptz not null default now(), odds jsonb);
 create table if not exists ao_aviso (
   id bigserial primary key, em timestamptz not null default now(), mudou timestamptz not null default now(),
   fid bigint not null, jogo text not null, liga text, min int, gols int[] not null, regra text not null, lado text not null, sel text not null, nome_sel text,
   odd numeric not null, limite numeric not null, motivo text, stats jsonb, status text not null default 'aberto', saida text,
   resultado numeric, como text, odd_saida numeric, placar_fim int[], unique (fid, regra));
-alter table ao_cfg enable row level security; alter table ao_foto enable row level security; alter table ao_aviso enable row level security;
-revoke all on ao_cfg, ao_foto, ao_aviso from anon, authenticated;
+alter table ao_cfg enable row level security; alter table ao_foto enable row level security; alter table ao_pre enable row level security; alter table ao_aviso enable row level security;
+revoke all on ao_cfg, ao_foto, ao_pre, ao_aviso from anon, authenticated;
 
 -- mesma chave do app e mesmo canal de aviso que o Bruno já usa no celular
 insert into ao_cfg (chave, topico) select chave, topico from rt_avisos where topico is not null limit 1 on conflict do nothing;

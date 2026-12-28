@@ -7,7 +7,10 @@ const ODD_VELHA_MS = 4 * 60000;
 const AO_VIVO = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'INT', 'SUSP', 'LIVE'];
 const ACABOU = ['FT', 'AET', 'PEN'];
 
+// sai: null = leva até o apito final (jeito do Bruno operar)
 export const REGRAS = {
+  azarao: { nome: 'Contra o azarão na frente', minDe: 20, minAte: 60, sai: null, oddMax: 4.6, tetoLay: 5.0, preMax: 1.9 },
+  favorito: { nome: 'A favor do favorito', minDe: 15, minAte: 75, sai: null, oddMin: 1.4, oddMax: 1.5, preMax: 1.9, alvoMin: 3 },
   empate: { nome: 'Contra o empate', minDe: 20, minAte: 60, sai: 75, oddMax: 4.0, oddMaxCedo: 3.5, cedoAte: 40, alvoMin: 2 },
   pressao: { nome: 'A favor de quem pressiona', minDe: 55, minAte: 75, sai: 85, oddMin: 1.6, oddMax: 4.0, alvoMin: 3 },
 };
@@ -21,7 +24,7 @@ export function lerJogo(f) {
   const acabou = ACABOU.includes(st);
   const j = {
     id: f.fixture.id, casa: f.teams.home.name, fora: f.teams.away.name, liga: [f.league.country, f.league.name].filter(Boolean).join(' · '),
-    min: f.fixture.status.elapsed, st, vivo: AO_VIVO.includes(st), acabou, anulado: ['PST', 'CANC', 'ABD', 'AWD', 'WO'].includes(st),
+    min: f.fixture.status.elapsed, st, vivo: AO_VIVO.includes(st), acabou, intervalo: f.score && f.score.halftime && f.score.halftime.home != null ? [f.score.halftime.home, f.score.halftime.away] : null, anulado: ['PST', 'CANC', 'ABD', 'AWD', 'WO'].includes(st),
     // mercado de resultado vale pelos 90 minutos, sem prorrogação
     gols: acabou && ft.home != null ? [ft.home, ft.away] : [f.goals.home ?? 0, f.goals.away ?? 0], stats: null,
   };
@@ -51,19 +54,60 @@ export function lerOdds(o, agora = Date.now()) {
   return r.casa && r.empate && r.fora ? r : null;
 }
 
+// Odds de antes do jogo (/odds?fixture=&bet=1): mediana entre as casas, só pra saber quem é o favorito.
+export function lerPre(r) {
+  const c = { home: [], away: [] };
+  for (const b of (r && r[0] && r[0].bookmakers) || []) for (const m of b.bets || []) if (m.id === 1) for (const v of m.values || []) { const k = String(v.value).toLowerCase(), n = num(v.odd); if (c[k] && n > 1) c[k].push(n); }
+  const med = a => a.sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  return c.home.length && c.away.length ? { casa: med(c.home), fora: med(c.away) } : null;
+}
+
+// Quem está na frente por um gol feito até o intervalo (0 casa, 1 fora), ou -1
+function naFrente(j) {
+  const d = j.gols[0] - j.gols[1]; if (Math.abs(d) !== 1) return -1;
+  const i = d > 0 ? 0 : 1, h = j.st === '1H' || j.st === 'HT' ? j.gols : j.intervalo;
+  return h && h[i] > h[1 - i] ? i : -1;
+}
+const dentro = (R, j) => j.min >= R.minDe && j.min <= R.minAte;
+
+// Sem odds (o = undefined) responde só pelo minuto e placar, pra não gastar consulta à toa.
 export function podeInteressar(j, o) {
-  if (!j.vivo || !o || j.min == null || j.st === 'HT') return false;
-  const E = REGRAS.empate, P = REGRAS.pressao, dif = Math.abs(j.gols[0] - j.gols[1]);
-  return (j.min >= E.minDe && j.min <= E.minAte && j.gols[0] + j.gols[1] === 0 && o.empate <= E.oddMax)
-    || (j.min >= P.minDe && j.min <= P.minAte && dif <= 1);
+  if (!j.vivo || j.min == null || o === null) return false;
+  const { empate: E, pressao: P, azarao: A, favorito: F } = REGRAS, dif = Math.abs(j.gols[0] - j.gols[1]), i = naFrente(j);
+  if (dentro(A, j) && i >= 0 && (!o || (i ? o.fora : o.casa) <= A.oddMax)) return true;
+  if (j.st === 'HT') return false;
+  return (dentro(E, j) && j.gols[0] + j.gols[1] === 0 && (!o || o.empate <= E.oddMax))
+    || (dentro(P, j) && dif <= 1)
+    || (dentro(F, j) && dif === 0 && (!o || Math.min(o.casa, o.fora) <= F.oddMax));
 }
 
 // fotoAntes: estatística do mesmo jogo de 8 a 18 minutos (de jogo) atrás
 export function decidir(j, o, fotoAntes) {
   const s = j.stats, out = [];
-  if (!s || !podeInteressar(j, o)) return out;
+  if (!s || !o || !podeInteressar(j, o)) return out;
   const soma = p => p[0] + p[1], alvo = soma(s.alvo), chutes = soma(s.chutes), xg = s.xg.some(x => x != null) ? (s.xg[0] || 0) + (s.xg[1] || 0) : null;
+  const recente = i => fotoAntes && { meus: s.chutes[i] - fotoAntes.chutes[i], dele: s.chutes[1 - i] - fotoAntes.chutes[1 - i], min: j.min - fotoAntes.min };
+  const nome = i => i ? j.fora : j.casa, lado = i => i ? 'fora' : 'casa';
+
+  const A = REGRAS.azarao, z = naFrente(j);
+  if (z >= 0 && dentro(A, j)) {
+    const f = 1 - z, odd = o[lado(z)], r = recente(f);
+    // favorito amassando no jogo todo e, se já houver leitura anterior, sem ter parado agora
+    const amassa = s.alvo[f] >= 2 && s.alvo[f] > s.alvo[z] && s.chutes[f] >= 5 && s.chutes[f] >= 1.5 * s.chutes[z] && (!r || j.st === 'HT' || (r.meus >= 2 && r.meus > r.dele));
+    if (amassa && odd <= A.oddMax)
+      out.push({ regra: 'azarao', lado: 'contra', sel: lado(z), nomeSel: 'o ' + nome(z), odd, limite: r2(Math.min(A.tetoLay, odd * 1.05)), favorito: lado(f),
+        motivo: `${nome(z)} saiu na frente, mas ${nome(f)} era favorito e tem ${s.chutes[f]} chutes a ${s.chutes[z]}, ${s.alvo[f]} a ${s.alvo[z]} no alvo` });
+  }
+  const F = REGRAS.favorito;
+  if (dentro(F, j) && j.st !== 'HT' && j.gols[0] === j.gols[1]) for (const i of [0, 1]) {
+    const odd = o[lado(i)], r = recente(i);
+    if (r && odd >= F.oddMin && odd <= F.oddMax && s.alvo[i] >= F.alvoMin && s.alvo[i] >= 2 * s.alvo[1 - i] && r.meus >= 3 && r.dele <= 1)
+      out.push({ regra: 'favorito', lado: 'favor', sel: lado(i), nomeSel: nome(i), odd, limite: r2(Math.max(F.oddMin, odd * 0.97)), favorito: lado(i),
+        motivo: `${nome(i)} era favorito e tem ${r.meus} chutes a ${r.dele} nos últimos ${r.min} minutos, ${s.alvo[i]} a ${s.alvo[1 - i]} no alvo` });
+  }
+
   const E = REGRAS.empate;
+  if (j.st === 'HT') return out;
   if (soma(j.gols) === 0 && j.min >= E.minDe && j.min <= E.minAte) {
     const teto = j.min < E.cedoAte ? E.oddMaxCedo : E.oddMax;
     const aberto = alvo >= 4 || (xg != null && xg >= 1) || chutes >= 12;
@@ -82,7 +126,19 @@ export function decidir(j, o, fotoAntes) {
   return out;
 }
 
+// Confere com as odds de antes do jogo se o time apontado era mesmo o favorito
+export function eraFavorito(a, pre) {
+  return !!pre && pre[a.favorito] <= REGRAS[a.regra].preMax && pre[a.favorito] < pre[a.favorito === 'casa' ? 'fora' : 'casa'];
+}
+
+// Quanto precisa acertar pra ficar no zero, levando até o final e já pagando a comissão
+export function acertoMinimo(a) {
+  const ganho = (a.lado === 'contra' ? 1 / (a.limite - 1) : a.limite - 1) * (1 - COMISSAO);
+  return 1 / (1 + ganho);
+}
+
 export function motivoSaida(a, j) {
+  if (REGRAS[a.regra].sai == null) return null;
   if (j.gols[0] !== a.gols[0] || j.gols[1] !== a.gols[1]) return 'gol';
   if (j.min != null && j.min >= REGRAS[a.regra].sai) return 'tempo';
   return null;
@@ -96,7 +152,7 @@ export function resultado(a, oddRef) {
 }
 export function resultadoFinal(a, gols) {
   const saiu = gols[0] === gols[1] ? 'empate' : gols[0] > gols[1] ? 'casa' : 'fora', e = a.limite;
-  if (a.lado === 'contra') return saiu === 'empate' ? -1 : liquido(1 / (e - 1));
+  if (a.lado === 'contra') return saiu === a.sel ? -1 : liquido(1 / (e - 1));
   return saiu === a.sel ? liquido(e - 1) : -1;
 }
 const liquido = x => Math.round((x > 0 ? x * (1 - COMISSAO) : Math.max(-1, x)) * 10000) / 10000;
@@ -112,7 +168,8 @@ export function textoEntrada(j, a, h) {
     msg: [`${a.lado === 'contra' ? 'CONTRA' : 'A FAVOR'} ${a.lado === 'contra' ? a.nomeSel : 'do ' + a.nomeSel} (resultado final), placar ${j.gols.join('x')}.`,
       a.lado === 'contra' ? `Só vale com odd até ${br(a.limite)} (referência ${br(a.odd)}).` : `Só vale com odd de ${br(a.limite)} pra cima (referência ${br(a.odd)}).`,
       `Motivo: ${a.motivo}.`,
-      `Sair: no próximo gol, de qualquer time, ou aos ${REGRAS[a.regra].sai}'.`,
+      REGRAS[a.regra].sai == null ? `Plano: levar até o apito final. Se der errado, perde tudo que arriscou. Precisa acertar ${Math.ceil(acertoMinimo(a) * 100)}% das vezes pra empatar.`
+        : `Sair: no próximo gol, de qualquer time, ou aos ${REGRAS[a.regra].sai}'.`,
       textoHistorico(h), 'Se a odd já passou do limite, esse aviso não vale mais.'].join('\n'),
   };
 }

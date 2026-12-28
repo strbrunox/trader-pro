@@ -30,6 +30,9 @@ Deno.serve(async (req: Request) => {
       jaAvisados: async () => new Set((await sql`select fid from ao_aviso where em > now() - interval '12 hours'`).map((x: any) => Number(x.fid))),
       fotoAntes: async (fid: number, min: number) => { const [f] = await sql`select min, stats from ao_foto where fid = ${fid} and stats is not null and min between ${min - 18} and ${min - 8} order by min desc limit 1`; return f ? { min: f.min, ...f.stats } : null; },
       foto: (fid: number, min: number, stats: any) => sql`insert into ao_foto (fid, min, stats) values (${fid}, ${min}, ${stats ? sql.json(stats) : null})`,
+      // undefined = nunca consultado; null = a API não tinha odd de antes do jogo
+      pre: async (fid: number) => { const [p] = await sql`select odds from ao_pre where fid = ${fid}`; return p ? p.odds : undefined; },
+      guardaPre: (fid: number, odds: any) => sql`insert into ao_pre (fid, odds) values (${fid}, ${odds ? sql.json(odds) : null}) on conflict (fid) do nothing`,
       historico: async (regra: string) => (await sql`select count(*)::int n, count(*) filter (where resultado > 0.0004)::int g, count(*) filter (where resultado < -0.0004)::int r, coalesce(sum(resultado), 0)::float soma from ao_aviso where regra = ${regra} and status = 'fechado' and como <> 'jogo interrompido'`)[0],
       mudar: async (id: number, m: any) => {
         const v: any = {}; for (const x of SAIDA) if (x in m) v[x] = m[x];

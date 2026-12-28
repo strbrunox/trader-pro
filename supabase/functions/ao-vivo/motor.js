@@ -1,5 +1,5 @@
 // Uma rodada do motor. Recebe as dependências (api, banco, aviso) pra poder ser testado sem rede.
-import { REGRAS, MAX_ABERTOS, lerJogo, lerOdds, podeInteressar, decidir, motivoSaida, resultado, resultadoFinal, textoEntrada, textoHistorico, pct, br } from './regras.js';
+import { REGRAS, MAX_ABERTOS, lerJogo, lerOdds, podeInteressar, decidir, eraFavorito, lerPre, motivoSaida, resultado, resultadoFinal, textoEntrada, textoHistorico, pct, br } from './regras.js';
 
 export async function rodada({ api, db, avisar, agora = Date.now(), gratis }) {
   const abertos = await db.abertos();
@@ -28,7 +28,7 @@ export async function rodada({ api, db, avisar, agora = Date.now(), gratis }) {
     if (a.status === 'saindo') fechar.push([a, j]);
   }
 
-  const temJogo = [...jogos.values()].some(j => podeInteressar(j, { casa: 2, empate: 3, fora: 4 }));
+  const temJogo = [...jogos.values()].some(j => podeInteressar(j));
   if (!temJogo && !fechar.length) return { jogos: vivos.size, analisados: 0, novos: 0 };
   const odds = new Map((await api('/odds/live')).map(o => [o.fixture.id, lerOdds(o, agora)]));
 
@@ -41,7 +41,7 @@ export async function rodada({ api, db, avisar, agora = Date.now(), gratis }) {
 
   const semDados = await db.semDados();
   const jaAvisado = await db.jaAvisados();
-  const cands = [...jogos.values()].filter(j => podeInteressar(j, odds.get(j.id)) && !semDados.has(j.id)).sort((a, b) => b.min - a.min).slice(0, gratis ? 20 : 60);
+  const cands = [...jogos.values()].filter(j => podeInteressar(j, odds.get(j.id) || null) && !semDados.has(j.id)).sort((a, b) => b.min - a.min).slice(0, gratis ? 20 : 60);
   let novos = 0, comStats = 0, nAbertos = (await db.abertos()).length;
   for (let i = 0; i < cands.length; i += 20) {
     for (const f of await api('/fixtures?ids=' + cands.slice(i, i + 20).map(j => j.id).join('-'))) {
@@ -53,6 +53,11 @@ export async function rodada({ api, db, avisar, agora = Date.now(), gratis }) {
       const velho = jogos.get(j.id); if (velho.gols[0] !== j.gols[0] || velho.gols[1] !== j.gols[1]) continue;
       for (const a of decidir(j, o, antes)) {
         if (jaAvisado.has(j.id) || nAbertos >= MAX_ABERTOS) continue;
+        if (a.favorito) {
+          let pre = await db.pre(j.id);
+          if (pre === undefined) { pre = lerPre(await api(`/odds?fixture=${j.id}&bet=1`)); await db.guardaPre(j.id, pre); }
+          if (!eraFavorito(a, pre)) continue;
+        }
         const h = await db.historico(a.regra), t = textoEntrada(j, a, h);
         if (!(await db.novo({ fid: j.id, jogo: j.jogo, liga: j.liga, min: j.min, gols: j.gols, regra: a.regra, lado: a.lado, sel: a.sel, nome_sel: a.nomeSel, odd: a.odd, limite: a.limite, motivo: a.motivo, stats: j.stats }))) continue;
         jaAvisado.add(j.id); nAbertos++; novos++;

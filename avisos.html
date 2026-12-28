@@ -34,13 +34,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
  <h2>Histórico por regra</h2><div id="regras"></div>
  <h2>Avisos</h2><div id="lista"></div>
  <h2>Como a conta é feita</h2>
- <div class="card"><p style="margin:0">O resultado é em % do que estava em risco. A entrada conta na pior odd que o aviso aceita, a saída conta 3% pior que a odd de referência, e o ganho paga 5,25% de comissão. A odd vem da API-Football, não da Betional, então confira a da sua tela.</p><p>Regra com menos de 30 avisos fechados é teste. Nenhuma delas provou lucro ainda.</p>
+ <div class="card"><p style="margin:0">O resultado é em % do que estava em risco. A entrada conta na pior odd que o aviso aceita, a saída antes do fim conta 3% pior que a odd de referência, e o ganho paga 5,25% de comissão. A odd vem da API-Football, não da Betional, então confira a da sua tela.</p><p>As duas regras com favorito e azarão vão até o apito final: o resultado é o placar dos 90 minutos. As outras duas saem no gol ou no tempo marcado.</p><p>Regra com menos de 30 avisos fechados é teste. Nenhuma delas provou lucro ainda.</p>
   <button class="b off" id="troca">Trocar a chave da API-Football</button></div>
 </div></main>
 <script>
 {
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const REG = { empate: 'Contra o empate', pressao: 'A favor de quem pressiona' };
+const REG = { azarao: 'Contra o azarão na frente', favorito: 'A favor do favorito', empate: 'Contra o empate', pressao: 'A favor de quem pressiona' };
 const pct = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(1).replace('.', ',') + '%', cl = x => x > .0004 ? 'w' : x < -.0004 ? 'l' : '';
 const odd = x => (+x).toFixed(2).replace('.', ','), hora = d => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 let conn = null, D = null, abreChave = false;
