@@ -32,6 +32,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
  <div class="card" id="cxChave" hidden><b>Conectar a fonte dos jogos</b>
   <ol><li>Crie a conta grátis em <a href="https://dashboard.api-football.com/register" target="_blank" rel="noopener">api-football.com</a>.</li><li>No painel deles, abra Account, My Access e copie a API Key.</li><li>Cole aqui.</li></ol>
   <input id="api" type="password" autocomplete="off" aria-label="API Key da API-Football" placeholder="API Key"><button class="b" id="salva">Salvar chave</button></div>
+ <h2>Notificação neste celular</h2><div class="card"><div id="nst"></div><button class="b" id="notif">Ativar notificação</button><button class="b off" id="teste">Mandar um teste</button><p class="m" id="nmsg" role="status"></p></div>
  <h2>Jogos de hoje</h2><div class="card"><div id="esc"></div><input id="busca" type="search" autocomplete="off" aria-label="Procurar jogo de hoje" placeholder="Procurar time" hidden><div id="res"></div><p class="m" id="jmsg" role="status"></p></div>
  <h2>Histórico por regra</h2><div id="regras"></div>
  <h2>Avisos</h2><div id="lista"></div>
@@ -56,7 +57,7 @@ function render() {
   $('sub').textContent = D.ultimo ? 'última leitura ' + hora(D.ultimo) : 'ainda sem leitura';
   $('st').textContent = !D.temChave ? 'Falta conectar a fonte' : !D.ligado ? 'Desligado' : D.escolhidos.some(x => !x.fim) ? 'Seguindo os jogos escolhidos' : 'Ligado, sem jogo pra seguir';
   $('det').textContent = !D.temChave ? 'Sem ela o bot não enxerga os jogos.' : (D.limite == null ? 'O plano aparece depois da primeira leitura.' : (g ? `Plano grátis: até 3 jogos por dia, lidos a cada 4 ou 5 minutos.` : `Lê a cada minuto.`) + ` ${D.restante} de ${D.limite} consultas sobrando.`) + (D.ligado && i.jogos ? ` Última leitura: ${i.jogos} jogo${i.jogos > 1 ? 's' : ''}, ${i.analisados} com estatística.` : '');
-  $('erro').textContent = D.erro || '';
+  $('erro').textContent = D.erro || (D.canal && !D.canal.push && !D.canal.ntfy ? 'O último aviso não chegou no celular. Ative a notificação abaixo.' : '');
   $('liga').hidden = !D.temChave; $('liga').textContent = D.ligado ? 'Desligar avisos' : 'Ligar avisos'; $('liga').className = 'b' + (D.ligado ? ' off' : '');
   $('cxChave').hidden = D.temChave && !abreChave; $('troca').hidden = !D.temChave;
   $('esc').innerHTML = D.escolhidos.map(x => linha(x, true)).join('') || (D.pedidos.length ? '' : '<div class="m">Nenhum jogo escolhido.</div>');
@@ -77,6 +78,36 @@ $('busca').oninput = busca;
 document.addEventListener('click', async e => { const b = e.target.closest('[data-f]'); if (!b) return; b.disabled = true; try { await rpc('ao_escolher', { p_fid: +b.dataset.f, p_on: b.dataset.on === '1' }); $('busca').value = ''; await puxa(); } catch (er) { $('jmsg').textContent = er.message; b.disabled = false; } });
 async function puxa() { try { D = await rpc('ao_ler'); if (!D) throw new Error('chave do app não confere'); if (!L && D.temChave) L = await rpc('ao_lista'); $('app').hidden = false; render(); } catch (e) { $('sub').textContent = 'sem conexão: ' + e.message; } }
 const faz = async (b, f) => { b.disabled = true; try { await f(); await puxa(); } catch (e) { $('erro').textContent = e.message; } b.disabled = false; };
+const podePush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let ativa = false;
+const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0));
+async function verPush() { try { const r = await navigator.serviceWorker.getRegistration(); ativa = !!(r && await r.pushManager.getSubscription()) && Notification.permission === 'granted'; } catch (e) {} mostraPush(); }
+function mostraPush() {
+  $('nst').textContent = ativa ? 'Ativada. Os avisos chegam mesmo com o app fechado.' : podePush ? 'Desativada. Ative pra receber os avisos com o app fechado.' : 'No iPhone, a notificação só funciona abrindo pelo ícone do Trader Pro na Tela de Início, não pelo Safari.';
+  $('notif').hidden = ativa || !podePush;
+}
+$('notif').onclick = async e => {
+  const b = e.target; b.disabled = true; $('nmsg').textContent = '';
+  try {
+    if (await Notification.requestPermission() !== 'granted') throw new Error('O iPhone não liberou. Abra Ajustes, Notificações, Trader Pro, e permita.');
+    if (!D.pushPub) throw new Error('O servidor ainda está preparando a notificação. Tente de novo em 1 minuto.');
+    await navigator.serviceWorker.register('sw.js'); const r = await navigator.serviceWorker.ready;
+    const s = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(D.pushPub) });
+    await rpc('ao_push_salvar', { p_sub: s.toJSON() }); ativa = true; mostraPush(); $('nmsg').textContent = 'Pronto. Agora toque em Mandar um teste.';
+  } catch (er) { $('nmsg').textContent = er.message; }
+  b.disabled = false;
+};
+$('teste').onclick = async e => {
+  const b = e.target, antes = D.canal && D.canal.em; b.disabled = true; $('nmsg').textContent = 'Mandando…';
+  try {
+    await rpc('ao_testar');
+    for (let i = 0; i < 12; i++) { await new Promise(r => setTimeout(r, 2500)); await puxa(); if (D.canal && D.canal.em !== antes) break; }
+    const c = D.canal && D.canal.em !== antes ? D.canal : null;
+    $('nmsg').textContent = !c ? 'O teste ainda não saiu. Espere 1 minuto.' : c.push ? 'Teste enviado. Deve aparecer no celular em alguns segundos.' : c.ntfy ? 'Teste enviado pelo app ntfy.' : 'O teste não chegou (' + c.erro + '). Ative a notificação acima.';
+  } catch (er) { $('nmsg').textContent = er.message; }
+  b.disabled = false;
+};
+verPush();
 $('liga').onclick = e => faz(e.target, () => rpc('ao_ligar', { p_on: !D.ligado }));
 $('salva').onclick = e => faz(e.target, async () => { await rpc('ao_chave', { p_api: $('api').value.trim() }); $('api').value = ''; abreChave = false; });
 $('troca').onclick = () => { abreChave = true; render(); $('api').focus(); };
