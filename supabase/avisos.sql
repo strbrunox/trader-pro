@@ -98,3 +98,21 @@ revoke all on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, tex
 grant execute on function ao_ler(text), ao_ligar(text, boolean), ao_chave(text, text), ao_lista(text), ao_escolher(text, bigint, boolean), ao_testar(text), ao_push_salvar(text, jsonb) to anon, authenticated;
 select cron.schedule('ao-vivo', '* * * * *', 'select public.ao_bater()');
 select cron.schedule('ao-vivo-limpa', '17 6 * * *', $$delete from public.ao_foto where em < now() - interval '2 days'; delete from public.ao_dia where dia < current_date - 2$$);
+
+-- Acompanhamento de um jogo até o apito final (função ao-segue, separada do motor)
+create table if not exists ao_segue (
+  fid bigint primary key, ini timestamptz not null, jogo text, nota text, st text, min int, gols jsonb, vermelhos jsonb, stats jsonb,
+  fim boolean not null default false, tentou_em timestamptz, lido_em timestamptz, erro text);
+alter table ao_segue enable row level security;
+revoke all on ao_segue from anon, authenticated;
+create or replace function public.ao_segue_bater() returns void language plpgsql security definer set search_path to 'public' as $$
+declare s text;
+begin
+  select segredo into s from ao_cfg where coalesce(restante, 100) > 6
+    and exists (select 1 from ao_segue where not fim and ini <= now() and ini > now() - interval '4 hours');
+  if s is null then return; end if;
+  perform net.http_post(url := 'https://plrbxwknqxsrrymnuqic.supabase.co/functions/v1/ao-segue', body := '{}'::jsonb,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-segredo', s), timeout_milliseconds := 50000);
+end $$;
+revoke all on function public.ao_segue_bater() from public, anon, authenticated;
+select cron.schedule('ao-segue', '*/3 * * * *', 'select public.ao_segue_bater()');
