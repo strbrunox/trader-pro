@@ -116,3 +116,40 @@ begin
 end $$;
 revoke all on function public.ao_segue_bater() from public, anon, authenticated;
 select cron.schedule('ao-segue', '*/3 * * * *', 'select public.ao_segue_bater()');
+
+-- Vigia: avisa no celular quando a leitura para. Conta suspensa: avisa na hora e desliga as consultas.
+alter table ao_cfg add column if not exists parou_em timestamptz, add column if not exists parou_avisado boolean not null default false;
+create or replace function public.ao_vigia() returns void language plpgsql security definer set search_path to 'public' as $$
+declare c ao_cfg; p text; susp boolean; t text; m text;
+begin
+  select * into c from ao_cfg where id = 1;
+  if c.ligado then
+    p := case
+      when c.erro is not null then c.erro
+      when c.proximo < now() - interval '8 minutes' and coalesce(c.ultimo, '-infinity') < now() - interval '8 minutes' then 'o bot parou de rodar'
+      when c.restante <= 3 and c.ultimo > date_trunc('day', now() at time zone 'utc') at time zone 'utc'
+        and exists (select 1 from ao_jogo where not fim and ini between now() - interval '100 minutes' and now()) then 'acabaram as consultas de hoje' end;
+  end if;
+  if p is null then
+    if c.parou_avisado and c.ligado then t := 'LEITURA VOLTOU'; m := 'O bot voltou a ler os jogos.'; end if;
+    if c.parou_em is not null or c.parou_avisado then update ao_cfg set parou_em = null, parou_avisado = false where id = 1; end if;
+  else
+    susp := p ~* 'suspend';
+    if c.parou_em is null then update ao_cfg set parou_em = now() where id = 1; end if;
+    if not c.parou_avisado and (susp or p like 'acabaram%' or c.parou_em < now() - interval '9 minutes') then
+      t := 'LEITURA PAROU · o bot não está vendo o jogo';
+      m := 'Motivo: ' || p || E'\nNão espere aviso de entrada nem de saída. Se você está com entrada aberta, acompanhe pela casa.';
+      update ao_cfg set parou_avisado = true where id = 1;
+    end if;
+    if susp then
+      update ao_cfg set ligado = false where id = 1;
+      update ao_segue set tentou_em = 'infinity' where not fim;
+    end if;
+  end if;
+  if t is null then return; end if;
+  perform net.http_post(url := 'https://plrbxwknqxsrrymnuqic.supabase.co/functions/v1/ao-segue',
+    body := jsonb_build_object('aviso', jsonb_build_object('titulo', t, 'msg', m, 'tags', jsonb_build_array('warning'), 'prioridade', 4)),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-segredo', c.segredo), timeout_milliseconds := 50000);
+end $$;
+revoke all on function public.ao_vigia() from public, anon, authenticated;
+select cron.schedule('ao-vigia', '* * * * *', 'select public.ao_vigia()');
