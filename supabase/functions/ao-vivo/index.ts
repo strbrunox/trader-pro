@@ -12,7 +12,9 @@ Deno.serve(async (req: Request) => {
     where segredo = ${seg} and ligado and (rodando_ate is null or rodando_ate < now()) returning *`;
   if (!c) return new Response('nada a fazer', { status: 403 });
   const dia = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-  let limite = c.limite, restante = c.restante, erro: string | null = null, res: any = null;
+  // o saldo de consultas zera à 00h UTC: o de ontem não vale
+  const hoje0 = new Date().setUTCHours(0, 0, 0, 0);
+  let limite = c.limite, restante = c.ultimo && +c.ultimo >= hoje0 ? c.restante : null, erro: string | null = null, res: any = null;
   try {
     const [k] = await sql`select decrypted_secret s from vault.decrypted_secrets where name = 'ao_api_football'`;
     if (!k) throw new Error('Falta a chave da API-Football.');
