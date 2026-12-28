@@ -1,7 +1,7 @@
 // Regras dos avisos ao vivo. Só leitura e conta: nada aqui aposta nem fala com casa de aposta.
 export const COMISSAO = 0.0525;      // sobre o ganho
 export const FOLGA_SAIDA = 0.03;     // a saída é contada 3% pior que a odd de referência
-export const AMOSTRA_MIN = 30;       // menos que isso o aviso sai marcado como TESTE
+export const AMOSTRA_MIN = 30;       // menos que isso o aviso sai marcado como EM AVALIAÇÃO
 export const MAX_ABERTOS = 2;
 const ODD_VELHA_MS = 4 * 60000;
 const AO_VIVO = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'INT', 'SUSP', 'LIVE'];
@@ -159,12 +159,12 @@ const liquido = x => Math.round((x > 0 ? x * (1 - COMISSAO) : Math.max(-1, x)) *
 
 export const pct = x => (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(x * 100).toFixed(1).replace('.', ',') + '%';
 export function textoHistorico(h) {
-  if (!h || !h.n) return 'TESTE: primeiro aviso desta regra, sem histórico.';
-  return `${h.n < AMOSTRA_MIN ? 'TESTE' : 'Histórico'}: ${h.n} aviso${h.n > 1 ? 's' : ''} fechado${h.n > 1 ? 's' : ''}, ${h.g} green, ${h.r} red. Média por aviso: ${pct(h.soma / h.n)} do risco.`;
+  if (!h || !h.n) return 'Regra em avaliação: é o primeiro aviso dela, sem histórico e sem lucro provado.';
+  return `${h.n < AMOSTRA_MIN ? 'Regra em avaliação' : 'Histórico'}: ${h.n} aviso${h.n > 1 ? 's' : ''} fechado${h.n > 1 ? 's' : ''}, ${h.g} green, ${h.r} red. Média por aviso: ${pct(h.soma / h.n)} do risco.`;
 }
 export function textoEntrada(j, a, h) {
   return {
-    titulo: `${h && h.n >= AMOSTRA_MIN ? '' : 'TESTE · '}${j.jogo} · ${j.min}'`,
+    titulo: `ENTRADA${h && h.n >= AMOSTRA_MIN ? '' : ' (em avaliação)'} · ${j.jogo} · ${j.min}'`,
     msg: [`${a.lado === 'contra' ? 'CONTRA' : 'A FAVOR'} ${a.lado === 'contra' ? a.nomeSel : 'do ' + a.nomeSel} (resultado final), placar ${j.gols.join('x')}.`,
       a.lado === 'contra' ? `Só vale com odd até ${br(a.limite)} (referência ${br(a.odd)}).` : `Só vale com odd de ${br(a.limite)} pra cima (referência ${br(a.odd)}).`,
       `Motivo: ${a.motivo}.`,

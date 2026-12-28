@@ -10,7 +10,7 @@ const od = (h, d, a, x = {}) => ({ fixture: { id: 9 }, status: { stopped: false,
 function mundo() {
   const pres = new Map(), av = [], msgs = [], fotos = [], w = { f: null, o: null, sumiu: false, calls: [] };
   w.db = {
-    abertos: async () => av.filter(a => a.status !== 'fechado').map(a => ({ ...a })), fim: async id => { w.fim = id; }, jaAvisados: async () => new Set(av.map(a => a.fid)),
+    abertos: async () => av.filter(a => a.status !== 'fechado').map(a => ({ ...a })), fim: async id => { w.fim = id; }, jaAvisados: async () => av.map(a => ({ fid: a.fid, regra: a.regra })),
     fotoAntes: async (id, m) => { const f = fotos.filter(x => x.stats && x.min >= m - 18 && x.min <= m - 8).pop(); return f ? { min: f.min, ...f.stats } : null; },
     foto: async (fid, min, stats) => { fotos.push({ fid, min, stats }); },
     pre: async id => pres.get(id), guardaPre: async (id, p) => { pres.set(id, p); },
@@ -25,7 +25,7 @@ const bons = [st(1, 3, 7, '0.7'), st(2, 2, 5, '0.4')];
 test('contra o empate: entra, sai no gol, registra green', async () => {
   const w = mundo();
   await w.passo(fx(42, [0, 0], bons), od(2, 3.4, 4));
-  assert.equal(w.av.length, 1); assert.equal(w.av[0].limite, 3.57); assert.match(w.msgs[0].titulo, /TESTE/); assert.match(w.msgs[0].msg, /odd até 3,57/);
+  assert.equal(w.av.length, 1); assert.equal(w.av[0].limite, 3.57); assert.match(w.msgs[0].titulo, /^ENTRADA \(em avaliação\)/); assert.match(w.msgs[0].msg, /odd até 3,57/);
   await w.passo(fx(50, [1, 0], bons), od(2, 3.4, 4, { stopped: true }));
   assert.match(w.msgs[1].titulo, /^SAIR/); assert.equal(w.av[0].status, 'saindo');
   await w.passo(fx(51, [1, 0], bons), od(1.4, 5, 9));
@@ -97,7 +97,7 @@ test('azarão na frente: avisa, ignora gol no meio e fecha no apito final', asyn
   const w = mundo(); w.pre = preJogo(1.5, 6);
   await w.passo(fx(40, [0, 1], amassa), od(3, 3.2, 2.6));
   assert.equal(w.av[0].regra, 'azarao'); assert.equal(w.av[0].sel, 'fora'); assert.equal(w.av[0].limite, 2.73);
-  assert.match(w.msgs[0].msg, /CONTRA o Fora/); assert.match(w.msgs[0].msg, /até o apito final/); assert.match(w.msgs[0].msg, /TESTE/);
+  assert.match(w.msgs[0].msg, /CONTRA o Fora/); assert.match(w.msgs[0].msg, /até o apito final/); assert.match(w.msgs[0].msg, /em avaliação/);
   await w.passo(fx(70, [1, 1], amassa), od(2, 3, 5)); await w.passo(fx(88, [1, 1], amassa), od(3, 1.3, 9));
   assert.equal(w.av[0].status, 'aberto'); assert.equal(w.msgs.length, 1);
   await w.passo(fx(90, [1, 1], amassa, 'FT'), null);
@@ -128,4 +128,19 @@ test('a favor do favorito entre 1,40 e 1,50, levado até o final', async () => {
   await w.passo(fx(30, [0, 0], [st(1, 4, 8), st(2, 0, 2)]), od(1.5, 4.5, 8));
   assert.equal(w.av[0].regra, 'favorito'); assert.equal(w.av[0].limite, 1.46); assert.match(w.msgs[0].msg, /acertar 70%/);
   await w.passo(fx(90, [2, 0], bons, 'FT'), null); assert.ok(w.av[0].resultado > .4);
+});
+
+test('depois do aviso contra o empate, ainda sai o contra o azarão, uma vez só', async () => {
+  const w = mundo(); w.pre = [{ bookmakers: [{ bets: [{ id: 1, values: [{ value: 'Home', odd: '1.60' }, { value: 'Away', odd: '5.00' }] }] }] }];
+  await w.passo(fx(30, [0, 0], bons), od(2, 3.4, 4)); assert.equal(w.av[0].regra, 'empate');
+  const am = [st(1, 6, 14, '1.4'), st(2, 2, 5, '0.4')];
+  const r = await w.passo(fx(41, [0, 1], am), od(2.6, 3.4, 3));
+  assert.deepEqual(w.av.map(a => a.regra), ['empate', 'azarao']);
+  assert.equal(w.av[0].status, 'saindo'); assert.ok(r.proximo - Date.now() < 5 * 60000); // ainda falta fechar o contra o empate
+  await w.passo(fx(45, [0, 1], am), od(2.6, 3.4, 3)); assert.equal(w.av.length, 2);
+});
+test('regra com saída no meio não repete no mesmo jogo', async () => {
+  const w = mundo();
+  await w.passo(fx(30, [0, 0], bons), od(2, 3.4, 4)); await w.passo(fx(46, [0, 0], bons), od(2, 3.4, 4));
+  assert.equal(w.av.length, 1);
 });
