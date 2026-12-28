@@ -14,7 +14,10 @@ export function acharJogo(lista, a, b) {
 
 // escolhidos: [{ fid, ini }] do dia. sobra(): consultas restantes. Devolve em proximo (ms) quando vale rodar de novo.
 export async function rodada({ api, db, avisar, escolhidos, sobra = () => 9999, agora = Date.now(), gratis }) {
-  const abertos = await db.abertos(), jaAvisado = await db.jaAvisados();
+  const abertos = await db.abertos(), avisados = await db.jaAvisados();
+  // aviso que vai até o final encerra o jogo. Depois de um com saída no meio, ainda cabe um dos que vão até o final
+  const ateOFim = fid => avisados.some(x => x.fid === fid && REGRAS[x.regra].sai == null);
+  const cabe = (fid, regra) => !avisados.some(x => x.fid === fid) || (REGRAS[regra].sai == null && !ateOFim(fid));
   const passo = (!gratis ? 1 : escolhidos.length <= 2 ? 4 : 5) * MIN;
   const quando = [], comAviso = new Set(abertos.map(a => a.fid)), buscar = new Set(comAviso);
   for (const g of escolhidos) {
@@ -27,7 +30,7 @@ export async function rodada({ api, db, avisar, escolhidos, sobra = () => 9999, 
   // o plano grátis não aceita o parâmetro ids, só um jogo por consulta
   for (let i = 0; i < ids.length; i += gratis ? 1 : 20) {
     const lote = ids.slice(i, i + (gratis ? 1 : 20));
-    for (const f of await api(gratis ? '/fixtures?id=' + lote[0] : '/fixtures?ids=' + lote.join('-'))) jogos.set(f.fixture.id, lerJogo(f));
+    for (const f of await api(gratis ? '/fixtures?id=' + lote[0] : '/fixtures?ids=' + lote.join('-'))) jogos.set(f.fixture.id, lerJogo(f, agora));
   }
 
   // avisa a saída antes de gastar tempo com odds
@@ -52,11 +55,11 @@ export async function rodada({ api, db, avisar, escolhidos, sobra = () => 9999, 
   for (const j of jogos.values()) {
     if (j.acabou || j.anulado) { await db.fim(j.id); continue; }
     if (comAviso.has(j.id)) continue;
-    // passou da última janela, ou já teve o aviso dele: não gasta mais consulta
-    if (jaAvisado.has(j.id) || (j.min != null && j.min > ULTIMO_MIN)) { await db.fim(j.id); jogos.delete(j.id); }
+    // passou da última janela, ou já teve aviso até o final: não gasta mais consulta
+    if (ateOFim(j.id) || (j.min != null && j.min > ULTIMO_MIN)) { await db.fim(j.id); jogos.delete(j.id); }
   }
 
-  const alvo = [...jogos.values()].filter(j => !jaAvisado.has(j.id) && podeInteressar(j));
+  const alvo = [...jogos.values()].filter(j => !ateOFim(j.id) && podeInteressar(j));
   let novos = 0, comStats = 0;
   if (alvo.length || fechar.length) {
     const brutas = new Map((await api('/odds/live')).map(o => [o.fixture.id, o]));
@@ -78,7 +81,7 @@ export async function rodada({ api, db, avisar, escolhidos, sobra = () => 9999, 
       const t = brutas.get(j.id) && brutas.get(j.id).teams;
       if (t && t.home && t.home.goals != null && (t.home.goals !== j.gols[0] || t.away.goals !== j.gols[1])) continue;
       for (const a of decidir(j, odds.get(j.id), antes)) {
-        if (jaAvisado.has(j.id) || nAbertos >= MAX_ABERTOS) continue;
+        if (!cabe(j.id, a.regra) || nAbertos >= MAX_ABERTOS) continue;
         if (a.favorito) {
           let pre = await db.pre(j.id);
           if (pre === undefined) { pre = lerPre(await api(`/odds?fixture=${j.id}&bet=1`)); await db.guardaPre(j.id, pre); }
@@ -86,14 +89,14 @@ export async function rodada({ api, db, avisar, escolhidos, sobra = () => 9999, 
         }
         const h = await db.historico(a.regra), t = textoEntrada(j, a, h);
         if (!(await db.novo({ fid: j.id, jogo: j.jogo, liga: j.liga, min: j.min, gols: j.gols, regra: a.regra, lado: a.lado, sel: a.sel, nome_sel: a.nomeSel, odd: a.odd, limite: a.limite, motivo: a.motivo, stats: j.stats }))) continue;
-        jaAvisado.add(j.id); nAbertos++; novos++;
+        avisados.push({ fid: j.id, regra: a.regra }); nAbertos++; novos++;
         await avisar({ ...t, tags: ['soccer'], prioridade: 4 });
       }
     }
   }
 
   // aviso que vai até o final não precisa de leitura no meio: volta perto do apito
-  const ficou = new Map((await db.abertos()).map(a => [a.fid, a]));
+  const ficou = new Map((await db.abertos()).sort((x, y) => (REGRAS[x.regra].sai ?? 0) - (REGRAS[y.regra].sai ?? 0)).map(a => [a.fid, a]));
   for (const id of ids) {
     const j = jogos.get(id), a = ficou.get(id);
     if (!j ? !a : !a && (j.acabou || j.anulado)) continue;

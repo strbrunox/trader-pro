@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
     const db = {
       abertos: async () => (await sql`select * from ao_aviso where status <> 'fechado'`).map((a: any) => ({ ...a, fid: Number(a.fid), odd: +a.odd, limite: +a.limite })),
       fim: (fid: number) => sql`update ao_jogo set fim = true where fid = ${fid}`,
-      jaAvisados: async () => new Set((await sql`select fid from ao_aviso where em > now() - interval '12 hours'`).map((x: any) => Number(x.fid))),
+      jaAvisados: async () => (await sql`select fid, regra from ao_aviso where em > now() - interval '12 hours'`).map((x: any) => ({ fid: Number(x.fid), regra: x.regra })),
       fotoAntes: async (fid: number, min: number) => { const [f] = await sql`select min, stats from ao_foto where fid = ${fid} and stats is not null and min between ${min - 18} and ${min - 8} order by min desc limit 1`; return f ? { min: f.min, ...f.stats } : null; },
       foto: (fid: number, min: number, stats: any) => sql`insert into ao_foto (fid, min, stats) values (${fid}, ${min}, ${stats ? sql.json(stats) : null})`,
       // undefined = nunca consultado; null = a API não tinha odd de antes do jogo

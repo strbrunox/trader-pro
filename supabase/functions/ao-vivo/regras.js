@@ -1,7 +1,7 @@
 // Regras dos avisos ao vivo. Só leitura e conta: nada aqui aposta nem fala com casa de aposta.
 export const COMISSAO = 0.0525;      // sobre o ganho
 export const FOLGA_SAIDA = 0.03;     // a saída é contada 3% pior que a odd de referência
-export const AMOSTRA_MIN = 30;       // menos que isso o aviso sai marcado como TESTE
+export const AMOSTRA_MIN = 30;       // menos que isso o aviso sai marcado como EM AVALIAÇÃO
 export const MAX_ABERTOS = 2;
 const ODD_VELHA_MS = 4 * 60000;
 const AO_VIVO = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'INT', 'SUSP', 'LIVE'];
@@ -19,12 +19,17 @@ const num = v => { if (v == null || v === '') return null; const n = parseFloat(
 const r2 = x => Math.round(x * 100) / 100;
 export const br = x => r2(x).toFixed(2).replace('.', ',');
 
-export function lerJogo(f) {
+export function lerJogo(f, agora = Date.now()) {
   const st = f.fixture.status.short, ft = (f.score && f.score.fulltime) || {};
-  const acabou = ACABOU.includes(st);
+  // a API às vezes manda minuto ou fim de jogo impossível: confere com o relógio desde o início
+  const real = f.fixture.date ? (agora - Date.parse(f.fixture.date)) / 60000 : Infinity;
+  const acabou = ACABOU.includes(st) && real >= 92;
+  const teto = st === '1H' || st === 'HT' ? 45 : real >= 125 ? Infinity : Math.max(45, Math.floor(real - 8));
+  const min = f.fixture.status.elapsed == null ? null : Math.min(f.fixture.status.elapsed, teto);
+  if (f.fixture.status.elapsed > teto) console.warn('minuto estranho da API', f.fixture.id, st, f.fixture.status.elapsed, 'usei', teto);
   const j = {
     id: f.fixture.id, casa: f.teams.home.name, fora: f.teams.away.name, liga: [f.league.country, f.league.name].filter(Boolean).join(' · '),
-    min: f.fixture.status.elapsed, st, vivo: AO_VIVO.includes(st), acabou, intervalo: f.score && f.score.halftime && f.score.halftime.home != null ? [f.score.halftime.home, f.score.halftime.away] : null, anulado: ['PST', 'CANC', 'ABD', 'AWD', 'WO'].includes(st),
+    min, st, vivo: AO_VIVO.includes(st), acabou, intervalo: f.score && f.score.halftime && f.score.halftime.home != null ? [f.score.halftime.home, f.score.halftime.away] : null, anulado: ['PST', 'CANC', 'ABD', 'AWD', 'WO'].includes(st),
     // mercado de resultado vale pelos 90 minutos, sem prorrogação
     gols: acabou && ft.home != null ? [ft.home, ft.away] : [f.goals.home ?? 0, f.goals.away ?? 0], stats: null,
   };
@@ -159,12 +164,12 @@ const liquido = x => Math.round((x > 0 ? x * (1 - COMISSAO) : Math.max(-1, x)) *
 
 export const pct = x => (x > 0 ? '+' : x < 0 ? '-' : '') + Math.abs(x * 100).toFixed(1).replace('.', ',') + '%';
 export function textoHistorico(h) {
-  if (!h || !h.n) return 'TESTE: primeiro aviso desta regra, sem histórico.';
-  return `${h.n < AMOSTRA_MIN ? 'TESTE' : 'Histórico'}: ${h.n} aviso${h.n > 1 ? 's' : ''} fechado${h.n > 1 ? 's' : ''}, ${h.g} green, ${h.r} red. Média por aviso: ${pct(h.soma / h.n)} do risco.`;
+  if (!h || !h.n) return 'Regra em avaliação: é o primeiro aviso dela, sem histórico e sem lucro provado.';
+  return `${h.n < AMOSTRA_MIN ? 'Regra em avaliação' : 'Histórico'}: ${h.n} aviso${h.n > 1 ? 's' : ''} fechado${h.n > 1 ? 's' : ''}, ${h.g} green, ${h.r} red. Média por aviso: ${pct(h.soma / h.n)} do risco.`;
 }
 export function textoEntrada(j, a, h) {
   return {
-    titulo: `${h && h.n >= AMOSTRA_MIN ? '' : 'TESTE · '}${j.jogo} · ${j.min}'`,
+    titulo: `ENTRADA${h && h.n >= AMOSTRA_MIN ? '' : ' (em avaliação)'} · ${j.jogo} · ${j.min}'`,
     msg: [`${a.lado === 'contra' ? 'CONTRA' : 'A FAVOR'} ${a.lado === 'contra' ? a.nomeSel : 'do ' + a.nomeSel} (resultado final), placar ${j.gols.join('x')}.`,
       a.lado === 'contra' ? `Só vale com odd até ${br(a.limite)} (referência ${br(a.odd)}).` : `Só vale com odd de ${br(a.limite)} pra cima (referência ${br(a.odd)}).`,
       `Motivo: ${a.motivo}.`,
